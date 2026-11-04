@@ -179,6 +179,12 @@ Before you submit your pull request consider the following guidelines:
    loops over the images of the release instead of naming them, and a variable
    that does not exist fails the release.
 
+   The Ubuntu snapshot proof workflow evaluates candidate repository snapshots
+   on native amd64 and arm64 runners without changing the published images.
+   It checks each flavor's Ubuntu packages, external GitHub CLI pins, and LLVM
+   compatibility. Run it manually with a snapshot timestamp to investigate
+   failures; its artifacts record the selected base image and package versions.
+
 1. Commit your changes using a descriptive commit message.
 
    ```shell
