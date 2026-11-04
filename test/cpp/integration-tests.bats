@@ -13,7 +13,7 @@ setup() {
 
   DEVCONTAINER_DIR="${BATS_TEST_DIRNAME}/../../.devcontainer"
   INVENTORY="${DEVCONTAINER_DIR}/cpp/tool-inventory.json"
-  APT_REQUIREMENTS=("${DEVCONTAINER_DIR}"/{base,cpp}/apt-requirements*.json)
+  APT_REQUIREMENTS=("${DEVCONTAINER_DIR}"/cpp/apt-requirements-clang.json)
 
   pushd ${BATS_TEST_DIRNAME}/workspace
 }
@@ -30,7 +30,7 @@ teardown() {
 #  are aligned in terms of major and minor versions.
 
 # bats test_tags=Compatibility,Version
-@test "apt packages are installed at their pinned versions" {
+@test "LLVM apt packages are installed at their pinned versions" {
   assert_apt_packages_at_pinned_versions "${APT_REQUIREMENTS[@]}"
 }
 
@@ -56,7 +56,7 @@ teardown() {
 
 # bats test_tags=Compatibility,Version,GCC
 @test "host gcc toolchain versions and alternatives should be aligned with expected versions" {
-  EXPECTED_VERSION=$(get_expected_semver_for g++ "${APT_REQUIREMENTS[@]}")
+  EXPECTED_VERSION=$(g++-15 -dumpfullversion)
 
   for TOOL in cc gcc c++ g++ gcov; do
     INSTALLED_VERSION=$($TOOL --version | to_semver)

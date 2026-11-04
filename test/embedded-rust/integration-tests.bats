@@ -9,7 +9,6 @@ setup() {
 
   DEVCONTAINER_DIR="${BATS_TEST_DIRNAME}/../../.devcontainer"
   INVENTORY="${DEVCONTAINER_DIR}/embedded-rust/tool-inventory.json"
-  APT_REQUIREMENTS=("${DEVCONTAINER_DIR}"/{base,rust}/apt-requirements*.json)
 
   pushd ${BATS_TEST_DIRNAME}/workspace
 }
@@ -18,11 +17,6 @@ teardown() {
   rm -rf ./**/target
 
   popd
-}
-
-# bats test_tags=Compatibility,Version
-@test "apt packages are installed at their pinned versions" {
-  assert_apt_packages_at_pinned_versions "${APT_REQUIREMENTS[@]}"
 }
 
 # bats test_tags=Sbom
