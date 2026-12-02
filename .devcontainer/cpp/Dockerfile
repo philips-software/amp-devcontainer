@@ -56,7 +56,7 @@ ADD --checksum=sha256:1c40fc102ce9625d7de7eb14f541cab30cc3138dca627f0b0ec40293ce
  https://github.com/cpm-cmake/CPM.cmake/releases/download/v${CPM_VERSION}/CPM.cmake /CPM.cmake
 ADD --checksum=sha256:982680d5ee25826fe7dd60d4ec4f2ac7d8f99b545d6a680b77de9e083278357f \
   https://github.com/include-what-you-use/include-what-you-use/archive/refs/tags/${INCLUDE_WHAT_YOU_USE_VERSION}.tar.gz /iwyu.tar.gz
-ADD --checksum=sha256:16af05919cf36958dfb4ddaa4fc4d9d4ff577f5daeb76bc112ea49cd8ced82b2 \
+ADD --checksum=sha256:3e54d03209f260e806a303304766ce1c8451b931f846fbfb94938416c632eac0 \
   https://github.com/llvm/llvm-project/releases/download/llvmorg-${LLVM_VERSION}/clang+llvm-${LLVM_VERSION}-x86_64-pc-windows-msvc.tar.xz /llvm-windows.tar.xz
 
 # Extractor stage using target architecture specific downloader
