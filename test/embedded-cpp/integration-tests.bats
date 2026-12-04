@@ -9,7 +9,6 @@ setup() {
 
   DEVCONTAINER_DIR="${BATS_TEST_DIRNAME}/../../.devcontainer"
   INVENTORY="${DEVCONTAINER_DIR}/embedded-cpp/tool-inventory.json"
-  APT_REQUIREMENTS=("${DEVCONTAINER_DIR}"/{base,cpp,embedded-cpp}/apt-requirements*.json)
 
   pushd ${BATS_TEST_DIRNAME}/workspace
 }
@@ -18,11 +17,6 @@ teardown() {
   rm -rf build
 
   popd
-}
-
-# bats test_tags=Compatibility,Version
-@test "apt packages are installed at their pinned versions" {
-  assert_apt_packages_at_pinned_versions "${APT_REQUIREMENTS[@]}"
 }
 
 # bats test_tags=Sbom
@@ -42,7 +36,7 @@ teardown() {
 
 # bats test_tags=Compatibility,Version,HostGCCArmGCC
 @test "host and embedded gcc toolchain versions should be the same major and minor version" {
-  EXPECTED_MAJOR_MINOR_VERSION=$(get_expected_semver_for g++ "${APT_REQUIREMENTS[@]}" | cut -d. -f1,2)
+  EXPECTED_MAJOR_MINOR_VERSION=$(g++-15 -dumpfullversion | cut -d. -f1,2)
   INSTALLED_MAJOR_MINOR_VERSION=$(arm-none-eabi-gcc -dumpfullversion | cut -d. -f1,2)
   assert_tool_version arm-none-eabi-gcc "${INSTALLED_MAJOR_MINOR_VERSION}" "${EXPECTED_MAJOR_MINOR_VERSION}"
 }

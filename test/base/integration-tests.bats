@@ -9,7 +9,6 @@ setup() {
 
   DEVCONTAINER_DIR="${BATS_TEST_DIRNAME}/../../.devcontainer"
   INVENTORY="${DEVCONTAINER_DIR}/base/tool-inventory.json"
-  APT_REQUIREMENTS=("${DEVCONTAINER_DIR}/base"/apt-requirements*.json)
 }
 
 @test "cisco umbrella root certificate is included in system certificate store" {
@@ -19,8 +18,23 @@ setup() {
 }
 
 # bats test_tags=Compatibility,Version
-@test "apt packages are installed at their pinned versions" {
-  assert_apt_packages_at_pinned_versions "${APT_REQUIREMENTS[@]}"
+@test "Ubuntu repositories use the committed snapshot" {
+  EXPECTED_SNAPSHOT=$(sed -n 's/^ARG UBUNTU_SNAPSHOT=//p' "${DEVCONTAINER_DIR}/base/Dockerfile")
+  run cat /etc/apt/ubuntu-snapshot
+  assert_success
+  assert_output "${EXPECTED_SNAPSHOT}"
+  # Every repository stanza (archive and security) must point at the snapshot
+  run bash -c "grep '^URIs:' /etc/apt/sources.list.d/ubuntu.sources | sort -u"
+  assert_success
+  assert_output "URIs: https://snapshot.ubuntu.com/ubuntu/${EXPECTED_SNAPSHOT}/"
+}
+
+# bats test_tags=Compatibility,Version
+@test "GitHub CLI uses its independently pinned version" {
+  EXPECTED_VERSION=$(sed -n 's/^ARG GH_VERSION=//p' "${DEVCONTAINER_DIR}/base/Dockerfile")
+  run dpkg-query -W -f='${Version}' gh
+  assert_success
+  assert_output "${EXPECTED_VERSION}"
 }
 
 # bats test_tags=Sbom

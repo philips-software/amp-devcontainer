@@ -179,6 +179,18 @@ Before you submit your pull request consider the following guidelines:
    loops over the images of the release instead of naming them, and a variable
    that does not exist fails the release.
 
+   Ubuntu packages are installed from one dated snapshot shared by all flavors.
+   List packages in the relevant Dockerfile; the tool inventory describes the
+   tools promised to users, not every installation dependency. Weekly update
+   PRs advance the snapshot; the GitHub CLI version pin is unchanged by these updates.
+   The Ubuntu snapshot proof workflow builds every flavor on native amd64 and
+   arm64 runners without publishing images. Use its manual timestamp input to
+   investigate candidate snapshots. All normal integration tests must also pass.
+   A newer Ubuntu base image may require advancing the snapshot first.
+   Clang and LLVM are not part of the Ubuntu snapshot: they come from
+   apt.llvm.org and are pinned in `.devcontainer/cpp/apt-requirements-clang.json`,
+   which must stay compatible with the pinned Windows LLVM runtime.
+
 1. Commit your changes using a descriptive commit message.
 
    ```shell
