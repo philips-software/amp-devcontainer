@@ -77,7 +77,7 @@ WORKDIR /
 # hadolint ignore=DL3008
 RUN --mount=from=downloader,target=/dl \
     --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    <<EOF
+    --mount=type=cache,target=/var/lib/apt,sharing=locked <<EOF
     apt-get update && apt-get install --no-install-recommends -y minisign
 
     if [[ "${BUILD_EMBEDDED_FLAVOR}" == "true" ]]; then
@@ -142,6 +142,7 @@ RUN --mount=type=bind,source=.devcontainer/cpp/apt-requirements-clang.json,targe
     --mount=type=bind,source=.devcontainer/cpp/requirements.txt,target=/tmp/requirements.txt \
     --mount=type=cache,target=/cache,sharing=locked \
     --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
     --mount=type=cache,target=/var/log,sharing=locked \
     --mount=from=extractor,target=/src <<EOF
 
@@ -206,7 +207,6 @@ SOURCE
     apt-get purge -y "libclang-${LLVM_MAJOR_VERSION}-dev" "llvm-${LLVM_MAJOR_VERSION}-dev"
     apt-get autoremove -y
     apt-get clean
-    rm -rf /var/lib/apt/lists/*
 
     # Update all tool alternatives to the correct version
     update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-15 10 \

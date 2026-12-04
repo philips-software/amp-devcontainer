@@ -46,6 +46,7 @@ RUN --mount=type=bind,source=.devcontainer/base/apt-snapshot.sh,target=/tmp/apt-
     --mount=type=bind,source=helpers/add-sbom-note/add-sbom-note.sh,target=/tmp/add-sbom-note.sh \
     --mount=type=bind,source=helpers/bats-tool-inventory,target=/tmp/bats-tool-inventory \
     --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
     --mount=type=cache,target=/var/log,sharing=locked \
     --mount=from=extractor,target=/src <<EOF
 
@@ -110,8 +111,6 @@ SOURCE
    # Keep root's bashrc configured for image build and maintenance commands.
    cp /etc/skel/.bashrc /root/.bashrc
 
-   # The package indexes are not kept in the image
-   rm -rf /var/lib/apt/lists/*
 EOF
 
 USER 1000

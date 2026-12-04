@@ -47,7 +47,7 @@ WORKDIR /
 # hadolint ignore=DL3008
 RUN --mount=from=downloader,target=/dl \
     --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    <<EOF
+    --mount=type=cache,target=/var/lib/apt,sharing=locked <<EOF
     apt-get update && apt-get install --no-install-recommends -y minisign
 
     minisign -P "${CARGO_BINSTALL_MINISIGN_PUBKEY}" -Vm /dl/cargo-binstall.tgz
@@ -87,6 +87,7 @@ SHELL ["/bin/bash", "-Eeuo", "pipefail", "-c"]
 # The Ubuntu packages are pinned by the snapshot of the base image
 # hadolint ignore=DL3008
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
     --mount=type=cache,target=/var/log,sharing=locked \
     --mount=from=extractor,target=/src <<EOF
 
@@ -137,8 +138,6 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
             "${CARGO_HOME}"/bin/probe-rs "${CARGO_HOME}"/bin/cargo-embed "${CARGO_HOME}"/bin/cargo-flash
     fi
 
-    # The package indexes are not kept in the image
-    rm -rf /var/lib/apt/lists/*
 EOF
 
 USER 1000

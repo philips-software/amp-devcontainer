@@ -20,6 +20,7 @@ SHELL ["/bin/bash", "-Eeuo", "pipefail", "-c"]
 RUN --mount=type=bind,source=.devcontainer/docs/requirements.txt,target=/tmp/requirements.txt \
     --mount=type=cache,target=/cache,sharing=locked \
     --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
     --mount=type=cache,target=/var/log,sharing=locked <<EOF
 
     export PYTHONPYCACHEPREFIX=/cache/.python
@@ -36,8 +37,6 @@ RUN --mount=type=bind,source=.devcontainer/docs/requirements.txt,target=/tmp/req
     # Update python alternative to the correct version
     update-alternatives --install /usr/bin/python python /usr/bin/python3 10
 
-    # The package indexes are not kept in the image
-    rm -rf /var/lib/apt/lists/*
 EOF
 
 # Create runtime directories outside the BuildKit cache mount so they persist in the image.

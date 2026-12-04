@@ -136,13 +136,10 @@ setup_updater_fixture() {
 
 @test "Dockerfiles only keep an APT version manifest for the LLVM packages" {
   local ROOT="${BATS_TEST_DIRNAME}/../.."
-  run grep -E 'apt-requirements|target=/var/lib/apt' \
-    "${ROOT}/.devcontainer/"{base,docs,rust}/Dockerfile
+  run grep -E 'apt-requirements' "${ROOT}/.devcontainer/"{base,docs,rust}/Dockerfile
   assert_failure
   assert_output ''
 
-  run grep -E 'target=/var/lib/apt' "${ROOT}/.devcontainer/cpp/Dockerfile"
-  assert_failure
   run bash -c "grep -oE '/tmp/apt-requirements[^ ,]*\\.json' '${ROOT}/.devcontainer/cpp/Dockerfile' | sort -u"
   assert_success
   assert_output '/tmp/apt-requirements-clang.json'
