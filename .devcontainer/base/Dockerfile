@@ -29,7 +29,7 @@ RUN tar xzf /bats-core.tar.gz && mv bats-core-*/ bats-core \
 FROM ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db
 
 ARG DEBIAN_FRONTEND=noninteractive
-ARG UBUNTU_SNAPSHOT=20261203T000000Z
+ARG UBUNTU_SNAPSHOT=20261204T000000Z
 ARG GH_VERSION=2.106.0
 
 LABEL org.opencontainers.image.ubuntu-snapshot="${UBUNTU_SNAPSHOT}"
