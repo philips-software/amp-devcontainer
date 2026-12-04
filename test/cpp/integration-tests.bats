@@ -1,14 +1,19 @@
 #!/usr/bin/env bats
 
-bats_require_minimum_version 1.5.0
+bats_require_minimum_version 1.6.0
 
 setup_file() {
   install_win_sdk
 }
 
 setup() {
-  load '/usr/local/bats-support/load'
-  load '/usr/local/bats-assert/load'
+  bats_load_library bats-support
+  bats_load_library bats-assert
+  bats_load_library bats-tool-inventory
+
+  DEVCONTAINER_DIR="${BATS_TEST_DIRNAME}/../../.devcontainer"
+  INVENTORY="${DEVCONTAINER_DIR}/cpp/tool-inventory.json"
+  APT_REQUIREMENTS=("${DEVCONTAINER_DIR}"/{base,cpp}/apt-requirements*.json)
 
   pushd ${BATS_TEST_DIRNAME}/workspace
 }
@@ -24,47 +29,48 @@ teardown() {
 #  that the tools are compatible with each other. E.g. that the host and embedded toolchains
 #  are aligned in terms of major and minor versions.
 
+# bats test_tags=Compatibility,Version
+@test "apt packages are installed at their pinned versions" {
+  assert_apt_packages_at_pinned_versions "${APT_REQUIREMENTS[@]}"
+}
+
+# bats test_tags=Sbom
+@test "tools listed in the inventory are present in the image" {
+  assert_inventory_tools_available "${INVENTORY}"
+}
+
+# bats test_tags=Functional
+@test "commands listed in the inventory start successfully" {
+  assert_inventory_tools_run "${INVENTORY}"
+}
+
 # bats test_tags=Compatibility,Version,Clang
 @test "clang toolchain versions should be aligned with expected versions" {
-  EXPECTED_VERSION=$(get_expected_semver_for clang)
+  EXPECTED_VERSION=$(get_expected_semver_for clang "${APT_REQUIREMENTS[@]}")
 
   for TOOL in clang clang++ clang-cl clang-format clang-tidy; do
     INSTALLED_VERSION=$($TOOL --version | to_semver)
-    assert_equal $INSTALLED_VERSION $EXPECTED_VERSION
+    assert_tool_version "${TOOL}" "${INSTALLED_VERSION}" "${EXPECTED_VERSION}"
   done
 }
 
 # bats test_tags=Compatibility,Version,GCC
 @test "host gcc toolchain versions and alternatives should be aligned with expected versions" {
-  EXPECTED_VERSION=$(get_expected_semver_for g++)
+  EXPECTED_VERSION=$(get_expected_semver_for g++ "${APT_REQUIREMENTS[@]}")
 
   for TOOL in cc gcc c++ g++ gcov; do
     INSTALLED_VERSION=$($TOOL --version | to_semver)
-    assert_equal "$INSTALLED_VERSION" "$EXPECTED_VERSION"
+    assert_tool_version "${TOOL}" "${INSTALLED_VERSION}" "${EXPECTED_VERSION}"
   done
 }
 
-# bats test_tags=Compatibility,Version,Tools
-@test "supporting tool versions should be aligned with expected versions" {
-  for TOOL in gdb gdb-multiarch; do
-    EXPECTED_VERSION=$(get_expected_version_for ${TOOL})
-    INSTALLED_VERSION=$(${TOOL} --version | grep -o '[0-9]\+\.[0-9]\+' | head -n1)
-
-    assert_equal "$INSTALLED_VERSION" "$EXPECTED_VERSION"
-  done
-
-  for TOOL in git ninja; do
-    EXPECTED_VERSION=$(get_expected_semver_for ${TOOL})
-    INSTALLED_VERSION=$(${TOOL} --version | to_semver)
-
-    assert_equal "$INSTALLED_VERSION" "$EXPECTED_VERSION"
-  done
-
+# bats test_tags=Version,Tools
+@test "pip-installed tool versions should be aligned with expected versions" {
   for TOOL in cmake conan; do
     EXPECTED_VERSION=$(cat ${BATS_TEST_DIRNAME}/../../.devcontainer/cpp/requirements.in | grep ${TOOL} | to_semver)
     INSTALLED_VERSION=$(${TOOL} --version | to_semver)
 
-    assert_equal "$INSTALLED_VERSION" "$EXPECTED_VERSION"
+    assert_tool_version "${TOOL}" "${INSTALLED_VERSION}" "${EXPECTED_VERSION}"
   done
 }
 
@@ -93,6 +99,16 @@ teardown() {
   run build/gcc/gcc/test-gcc
   assert_success
   assert_output "Hello World!"
+}
+
+@test "gdb-multiarch should set a breakpoint and inspect a C++ variable" {
+  # @sbdl test-debug-0001 is test { custom:title is [[[[@-LINE]]]]; requirement is req-debug-0001 }
+  cmake --preset gcc
+  cmake --build --preset gcc-debug
+
+  run gdb-multiarch --batch -ex "break main" -ex run -ex next -ex "print value" -ex continue --args build/gcc/gcc/test-gcc-debug
+  assert_success
+  assert_output --partial '$1 = 42'
 }
 
 @test "valid code input should result in a Windows executable using the clang-cl driver" {
@@ -172,6 +188,7 @@ teardown() {
 }
 
 @test "a mutation score should be calculated when mutation testing a testsuite" {
+  skip "Mull does not yet support Clang 23 on Ubuntu"
   # @sbdl test-sda-0005 is test { custom:title is [[[[@-LINE]]]]; requirement is req-sda-0004 }
   cmake --preset mutation
   cmake --build --preset mutation
@@ -203,11 +220,12 @@ teardown() {
 }
 
 @test "using lld as an alternative linker should result in working host executable" {
+  EXPECTED_VERSION=$(get_expected_semver_for lld "${APT_REQUIREMENTS[@]}")
   cmake --preset gcc
   cmake --build --preset gcc-lld
 
   run readelf --string-dump .comment build/gcc/gcc/test-gcc-lld
-  assert_output --partial "Linker: Ubuntu LLD"
+  assert_output --partial "LLD ${EXPECTED_VERSION}"
 
   run build/gcc/gcc/test-gcc-lld
   assert_success
@@ -352,25 +370,6 @@ function assert_windows_fuzzing_executable() {
   assert_windows_executable build/${PRESET}/fuzzing/test-fuzzing.exe
   assert_imports build/${PRESET}/fuzzing/test-fuzzing.exe clang_rt.asan_dynamic-x86_64.dll
   assert_contains build/${PRESET}/fuzzing/test-fuzzing.exe libFuzzer
-}
-
-function to_semver() {
-  grep -o '[0-9]\+\.[0-9]\+\.[0-9]\+' | head -n1
-}
-
-function get_expected_version_for() {
-  local TOOL=${1:?}
-
-  jq -sr ".[0] * .[1] * .[2] | to_entries[] | select(.key | startswith(\"${TOOL}\")) | .value | sub(\"-.*\"; \"\")" \
-    ${BATS_TEST_DIRNAME}/../../.devcontainer/base/apt-requirements.json \
-    ${BATS_TEST_DIRNAME}/../../.devcontainer/cpp/apt-requirements-base.json \
-    ${BATS_TEST_DIRNAME}/../../.devcontainer/cpp/apt-requirements-clang.json
-}
-
-function get_expected_semver_for() {
-  local TOOL=${1:?}
-
-  get_expected_version_for ${TOOL} | to_semver
 }
 
 function install_win_sdk() {

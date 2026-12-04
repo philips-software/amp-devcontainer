@@ -1,19 +1,44 @@
-[
-  "ccache",
-  "clang-22",
-  "clang-format-22",
-  "clang-tidy-22",
-  "clang-tools-22",
-  "clangd-22",
-  "cmake",
-  "conan",
-  "g++-15",
-  "gcovr",
-  "gdb-multiarch",
-  "include-what-you-use",
-  "lld-22",
-  "llvm-22",
-  "mull-22",
-  "ninja-build",
-  "xwin"
-]
+{
+  "includes": [
+    "../base/tool-inventory.json"
+  ],
+  "packages": {
+    "ccache": {},
+    "clang-23": { "commands": ["clang", "clang++", "clang-cpp"] },
+    "clang-format-23": {},
+    "clang-tidy-23": {},
+    "clang-tools-23": {
+      "commands": [
+        "clang-check",
+        "clang-doc",
+        "clang-include-cleaner",
+        "clang-move",
+        "clang-query",
+        "clang-refactor"
+      ]
+    },
+    "clangd-23": {},
+    "cmake": {},
+    "conan": {},
+    "g++-15": {},
+    "gcovr": {},
+    "gdb-multiarch": { "commands": ["gdb", "gdb-multiarch"] },
+    "include-what-you-use": { "commands": ["iwyu"] },
+    "lld-23": { "commands": ["ld.lld"] },
+    "llvm-23": {
+      "commands": [
+        "llvm-ar",
+        "llvm-as",
+        "llvm-cxxfilt",
+        "llvm-cov",
+        "llvm-link",
+        "llvm-nm",
+        "llvm-objcopy",
+        "llvm-objdump",
+        "llvm-readelf"
+      ]
+    },
+    "ninja-build": { "commands": ["ninja"] },
+    "xwin": {}
+  }
+}

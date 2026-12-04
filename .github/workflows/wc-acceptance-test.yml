@@ -4,13 +4,16 @@ name: Acceptance Test
 on:
   workflow_call:
     inputs:
-      image-basename:
+      acceptance-test-path:
+        required: true
+        type: string
+      acceptance-test-tag:
         required: true
         type: string
       devcontainer-file:
         required: true
         type: string
-      acceptance-test-path:
+      image-basename:
         required: true
         type: string
     secrets:
@@ -37,40 +40,34 @@ jobs:
     timeout-minutes: 20
     environment: acceptance-testing
     steps:
-      - uses: step-security/harden-runner@ccd8616d44fd3846e67624a50d5aad6d37bf2d25 # v2.22.1
+      - uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
         with:
           disable-sudo: false # Playwright requires root privileges to install browsers
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - id: image-version
+        uses: $/.github/actions/select-image-version
       # Create a GitHub Codespace and communicate the image version via a Codespace secret (should be a Codespace environment variable).
       # This secret is used by devcontainer.json, as such it is a resource that should not be used concurrently.
       - name: Start Codespace
         run: |
           set -Eeuo pipefail
 
-          if [[ "${EVENT_NAME}" == "pull_request" ]]; then
-            gh secret set -a codespaces IMAGE_VERSION --body "pr-${PR_NUMBER}"
-          elif [[ "${EVENT_NAME}" == "push" && "${REF_STARTS_WITH_TAG}" == "true" ]]; then
-            gh secret set -a codespaces IMAGE_VERSION --body "${GITHUB_REF#refs/tags/}"
-          else
-            gh secret set -a codespaces IMAGE_VERSION --body "edge"
-          fi
+          gh secret set -a codespaces IMAGE_VERSION --body "${IMAGE_VERSION}"
 
           echo CODESPACE_NAME="$(gh codespace create -R "${GITHUB_REPOSITORY}" -b "${HEAD_REF}" -m basicLinux32gb --devcontainer-path "${DEVCONTAINER_FILE}" --idle-timeout 10m --retention-period 1h)" >> "$GITHUB_ENV"
         env:
-          REF_STARTS_WITH_TAG: ${{ startsWith(github.ref, 'refs/tags/') }}
           DEVCONTAINER_FILE: ${{ inputs.devcontainer-file }}
-          EVENT_NAME: ${{ github.event_name }}
           GH_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN }}
           HEAD_REF: ${{ github.head_ref }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          IMAGE_VERSION: ${{ steps.image-version.outputs.version }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.8.0
+          node-version: "~26.12.1"
       - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps
+      - run: npx playwright install --with-deps chromium
       - name: Wait for Codespace to be active
         run: |
           set -Eeuo pipefail
@@ -94,9 +91,18 @@ jobs:
           done
         env:
           GH_TOKEN: ${{ secrets.TEST_GITHUB_TOKEN }}
-      - run: cd "${ACCEPTANCE_TEST_PATH}" && npm test
+      - name: Run matching acceptance scenarios
+        run: |
+          set -Eeuo pipefail
+          if [[ -z "${ACCEPTANCE_TEST_TAG}" ]]; then
+            echo "ACCEPTANCE_TEST_TAG must identify the target flavor." >&2
+            exit 1
+          fi
+          cd "${ACCEPTANCE_TEST_PATH}"
+          npm test
         env:
           ACCEPTANCE_TEST_PATH: ${{ inputs.acceptance-test-path }}
+          ACCEPTANCE_TEST_TAG: ${{ inputs.acceptance-test-tag }}
           GITHUB_USER: ${{ secrets.TEST_GITHUB_USER }}
           GITHUB_PASSWORD: ${{ secrets.TEST_GITHUB_PASSWORD }}
           GITHUB_TOTP_SECRET: ${{ secrets.TEST_GITHUB_TOTP_SECRET }}

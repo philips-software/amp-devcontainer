@@ -2,16 +2,16 @@
   "name": "amp-devcontainer-tests",
   "version": "1.0.0",
   "devDependencies": {
-    "@playwright/test": "^1.64.1",
-    "@types/node": "^26.6.5",
-    "dotenv": "^18.0.8",
+    "@playwright/test": "^1.65.0",
+    "@types/node": "^26.6.6",
+    "dotenv": "^18.0.10",
     "nodemon": "^3.1.14",
-    "otpauth": "^9.5.2",
+    "otpauth": "^9.6.0",
     "playwright-bdd": "^9.2.1"
   },
   "scripts": {
     "test": "cd $INIT_CWD && npx bddgen && npx playwright test",
-    "watch:bdd-gen": "cd $INIT_CWD && nodemon -L -w features -w steps -w pages -e feature,ts -x 'npx bddgen'",
+    "watch:bdd-gen": "cd $INIT_CWD && nodemon -L -w ../../../docs/requirements -w steps -w pages -w playwright.config.ts -e feature,ts -x 'npx bddgen'",
     "watch:playwright": "cd $INIT_CWD && playwright test --ui",
     "watch": "cd $INIT_CWD && npm run watch:bdd-gen & npm run watch:playwright"
   }

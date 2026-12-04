@@ -4,6 +4,79 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [9.2.0](https://github.com/philips-software/amp-devcontainer/compare/v9.1.0...v9.2.0) (2026-11-19)
+
+
+### Features
+
+* Update to LLVM/Clang 23 ([#1579](https://github.com/philips-software/amp-devcontainer/issues/1579)) ([b1b7e96](https://github.com/philips-software/amp-devcontainer/commit/b1b7e96431e42c1dc9791e0a8330f70fe3d450ee))
+
+
+### Bug Fixes
+
+* Allow container-size-diff bootstrap without a baseline manifest ([#1577](https://github.com/philips-software/amp-devcontainer/issues/1577)) ([244b1f3](https://github.com/philips-software/amp-devcontainer/commit/244b1f3957db77b9b26006c84d8fd3ab72ff3d99))
+
+
+### Chores
+
+* **deps, base:** Update gh ([#1580](https://github.com/philips-software/amp-devcontainer/issues/1580)) ([b471c31](https://github.com/philips-software/amp-devcontainer/commit/b471c31ce62c3ea99db188400969a4e5e9dd02e5))
+* **deps, base:** Update locales, gh ([#1575](https://github.com/philips-software/amp-devcontainer/issues/1575)) ([b918131](https://github.com/philips-software/amp-devcontainer/commit/b918131cee77028a37ac9a18fb05d0c0b46a0c4f))
+* **main:** Release actions 2.3.2 ([#1567](https://github.com/philips-software/amp-devcontainer/issues/1567)) ([af84007](https://github.com/philips-software/amp-devcontainer/commit/af840070c907d71ce06334ea65eded00dc3946a4))
+* **main:** Release actions 2.3.3 ([#1578](https://github.com/philips-software/amp-devcontainer/issues/1578)) ([c826cc9](https://github.com/philips-software/amp-devcontainer/commit/c826cc9d2b4bd15faf61552f60f48758cbd489d7))
+
+## [9.1.0](https://github.com/philips-software/amp-devcontainer/compare/v9.0.0...v9.1.0) (2026-11-11)
+
+
+### Features
+
+* Implement reusable release notes workflow ([#1549](https://github.com/philips-software/amp-devcontainer/issues/1549)) ([b13c71f](https://github.com/philips-software/amp-devcontainer/commit/b13c71f307daf8bca1e5086605db1e438ca1049f))
+* Make release template rendering reusable ([#1537](https://github.com/philips-software/amp-devcontainer/issues/1537)) ([1b19c11](https://github.com/philips-software/amp-devcontainer/commit/1b19c11108ed39f4731945aa94c3497dbdf4289a))
+
+
+### Bug Fixes
+
+* Verify attestations with the signing workflow ([#1552](https://github.com/philips-software/amp-devcontainer/issues/1552)) ([01645d1](https://github.com/philips-software/amp-devcontainer/commit/01645d126f4ad2b3d3f7caaddf2948b96bb148ed))
+
+
+### Chores
+
+* Add tests for debugging ([#1510](https://github.com/philips-software/amp-devcontainer/issues/1510)) ([822b14b](https://github.com/philips-software/amp-devcontainer/commit/822b14b75b3f7cff4c7feb859e204ce0b155632e))
+* Automate release notes summary ([#1541](https://github.com/philips-software/amp-devcontainer/issues/1541)) ([199b208](https://github.com/philips-software/amp-devcontainer/commit/199b208523f91f921d26b30d119c20ebea0014e6))
+* **main:** Release actions 2.2.0 ([#1544](https://github.com/philips-software/amp-devcontainer/issues/1544)) ([4fee2b3](https://github.com/philips-software/amp-devcontainer/commit/4fee2b3be182c909a63e70965250daa86e2c65ac))
+* **main:** Release actions 2.3.0 ([#1554](https://github.com/philips-software/amp-devcontainer/issues/1554)) ([335f215](https://github.com/philips-software/amp-devcontainer/commit/335f215f8aa0ad63cda96c1096e3d81f23cefcae))
+* **main:** Release actions 2.3.1 ([#1555](https://github.com/philips-software/amp-devcontainer/issues/1555)) ([ce8a326](https://github.com/philips-software/amp-devcontainer/commit/ce8a32615ac5c66c65b12da05c283f9ee7d305ed))
+* Make render release notes idempotent ([#1540](https://github.com/philips-software/amp-devcontainer/issues/1540)) ([c001fa1](https://github.com/philips-software/amp-devcontainer/commit/c001fa15407bed0713106adcf37a1e2cf0d8902a))
+* Make tool inventory re-usable ([#1536](https://github.com/philips-software/amp-devcontainer/issues/1536)) ([0e79c10](https://github.com/philips-software/amp-devcontainer/commit/0e79c107186437fcf47af7f78bca2c7995da5aec))
+* Pin node minimum ([#1553](https://github.com/philips-software/amp-devcontainer/issues/1553)) ([307cb26](https://github.com/philips-software/amp-devcontainer/commit/307cb26ec21b54d0e5ef6159aab45713a08676fc))
+
+## [9.0.0](https://github.com/philips-software/amp-devcontainer/compare/v8.4.1...v9.0.0) (2026-11-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* add code container user to replace root ([#1501](https://github.com/philips-software/amp-devcontainer/issues/1501))
+
+### Features
+
+* Add code container user to replace root ([#1501](https://github.com/philips-software/amp-devcontainer/issues/1501)) ([adf549b](https://github.com/philips-software/amp-devcontainer/commit/adf549ba6b0df1cdab12789e91e90cc54979eb8c))
+* Add GitHub cli ([#1517](https://github.com/philips-software/amp-devcontainer/issues/1517)) ([740a93b](https://github.com/philips-software/amp-devcontainer/commit/740a93bac7764aeb17adf20dc069ba1184187930))
+
+
+### Bug Fixes
+
+* Enable code as container user for all configurations ([#1516](https://github.com/philips-software/amp-devcontainer/issues/1516)) ([55dc7e3](https://github.com/philips-software/amp-devcontainer/commit/55dc7e355d23b7d4c46999c1f20af102d8fbe471))
+
+
+### Chores
+
+* **deps, cpp:** Update mull-22 ([#1507](https://github.com/philips-software/amp-devcontainer/issues/1507)) ([1bcf69c](https://github.com/philips-software/amp-devcontainer/commit/1bcf69c7015dc432e30b9e28173834f2917a7737))
+* **deps:** Bump gcovr from 8.6 to 8.7 in amp-devcontainer-cpp ([#1506](https://github.com/philips-software/amp-devcontainer/issues/1506)) ([d747cb5](https://github.com/philips-software/amp-devcontainer/commit/d747cb58552769e2d8a9f7145ed00cad99297fea))
+* Fix sonarqube findings ([#1505](https://github.com/philips-software/amp-devcontainer/issues/1505)) ([66681b4](https://github.com/philips-software/amp-devcontainer/commit/66681b43ace8a0ae5869f9fdde32dd05f62f1ea1))
+* Install mull from gh releases ([#1519](https://github.com/philips-software/amp-devcontainer/issues/1519)) ([78c54fd](https://github.com/philips-software/amp-devcontainer/commit/78c54fd7fe7ae8d0a335089bf5cba1d35cf26caa))
+* **main:** Release actions 2.0.0 ([#1502](https://github.com/philips-software/amp-devcontainer/issues/1502)) ([dce97e0](https://github.com/philips-software/amp-devcontainer/commit/dce97e0513ae0b18ef9504ca03ff9b813bfe8dee))
+* **main:** Release actions 2.1.0 ([#1520](https://github.com/philips-software/amp-devcontainer/issues/1520)) ([393bcb3](https://github.com/philips-software/amp-devcontainer/commit/393bcb3879a2a8f9b7726d560647e2e6106833bd))
+* Update node version in actions ([#1515](https://github.com/philips-software/amp-devcontainer/issues/1515)) ([beb625c](https://github.com/philips-software/amp-devcontainer/commit/beb625ce65b07e1cdee2157bd08505c42519820c))
+
 ## [8.4.1](https://github.com/philips-software/amp-devcontainer/compare/v8.4.0...v8.4.1) (2026-10-24)
 
 

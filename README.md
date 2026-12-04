@@ -18,6 +18,7 @@
   - [Verify image signature](#verify-image-signature)
   - [Local development](#local-development)
   - [Continuous Integration](#continuous-integration)
+  - [Build your own containers](#build-your-own-containers)
 - [Community](#community)
 - [Changelog](#changelog)
 - [Contributing](#contributing)
@@ -70,12 +71,15 @@ For the full list of all included tools and tool versions see the [Dependency Gr
 
 The amp-devcontainer-base image is a shared foundation used by the other flavors.
 It consolidates common tooling (e.g. certificates and test tooling) so that the flavor images can focus on language-specific features.
+The test tooling includes [Bats](https://bats-core.readthedocs.io) with bats-support, bats-assert, and [bats-tool-inventory](./helpers/bats-tool-inventory/README.md), a helper package to verify tool inventories and pinned apt packages in your own derived containers.
 
 #### amp-devcontainer-cpp
 
 The amp-devcontainer-cpp image built from this repository contains compilers and tools to facilitate modern C++ development.
 The amp-devcontainer-cpp includes support for host- and cross-compilation using gcc and clang compilers.
-Next to the compilers there is support for package management (using [CPM.cmake](https://github.com/cpm-cmake/CPM.cmake) and [Conan](https://conan.io/)) code-coverage measurement, mutation testing (using [mull](https://github.com/mull-project/mull)), fuzzing (using [libfuzzer](https://www.llvm.org/docs/LibFuzzer.html)) and static analysis and formatting (clang-format, clang-tidy, clangd, include-what-you-use).
+Next to the compilers there is support for package management (using [CPM.cmake](https://github.com/cpm-cmake/CPM.cmake) and [Conan](https://conan.io/)), code-coverage measurement, fuzzing (using [libfuzzer](https://www.llvm.org/docs/LibFuzzer.html)) and static analysis and formatting (clang-format, clang-tidy, clangd, include-what-you-use).
+The Clang 23 toolchain is installed from [apt.llvm.org](https://apt.llvm.org/).
+Mutation testing with [Mull](https://github.com/mull-project/mull) is temporarily disabled because Mull does not yet provide Clang 23 packages for Ubuntu.
 
 The default build system is set up to use CMake, Ninja and CCache.
 
@@ -111,7 +115,7 @@ Released containers are tagged with `<major>`, `<major>.<minor>`, `<major>.<mino
 The latest build on the default branch is tagged with `edge` and pull request builds are tagged with `pr-<number>`.
 
 | Branch       | Tag                        |
-| ------------ | -------------------------- |
+|--------------|----------------------------|
 | Default      | `edge`                     |
 | Pull Request | `pr-<number>`              |
 | Release      | `v<major>.<minor>.<patch>` |
@@ -178,6 +182,20 @@ The attestations can be checked with the following command, verifying that the i
 gh attestation verify --repo philips-software/amp-devcontainer oci://ghcr.io/philips-software/amp-devcontainer-<🍨 flavor>
 ```
 
+#### Verify a release
+
+Releases are [immutable](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases): the tag and the assets (documents, tool inventories, attestations) can't be changed after publication, and GitHub attaches a release attestation with the tag, commit SHA and digests of the assets.
+Verify that a release is immutable, and that a downloaded asset is exactly the one that was published:
+
+```sh
+gh release verify --repo philips-software/amp-devcontainer <tag>
+gh release verify-asset --repo philips-software/amp-devcontainer <tag> <asset>
+```
+
+> [!NOTE]
+> Releases that were published before immutable releases were enabled for this repository, such as `v9.0.0`, are not immutable and have no release attestation, so these commands fail for them.
+> The container images of those releases still have their own attestations, see above.
+
 ### Local development
 
 The resulting containers can be used in a `.devcontainer.json` file or in a `.devcontainer` folder.
@@ -200,6 +218,29 @@ jobs:
     runs-on: ubuntu-latest
     container: ghcr.io/philips-software/amp-devcontainer-<🍨 flavor>:latest
 ```
+
+> [!IMPORTANT]
+> **GitHub hosted runners require Actions to run as `root`**
+>
+> amp-devcontainer uses least-privileged execution by default, while allowing CI platforms to override runtime identity where required.
+> For GitHub hosted runners this requires:
+>
+> ```yaml
+> jobs:
+>   container-job:
+>     runs-on: ubuntu-latest
+>     container:
+>       image: ghcr.io/philips-software/amp-devcontainer-<🍨 flavor>:latest
+>       options: --user 0
+> ```
+>
+> See: [Dockerfile support](https://docs.github.com/en/actions/reference/workflows-and-actions/dockerfile-support) and https://github.com/actions/checkout/issues/956
+
+### Build your own containers
+
+The way amp-devcontainer builds, tests, and releases its containers is re-usable: re-usable workflows, actions, and Bats test helpers that don't know about the flavors above.
+They build one image or many, and give each of them a multi-architecture build, an SBOM, a signed provenance attestation, a tool inventory, and integration tests with Docker and Podman.
+See [the re-usable build system](./docs/reusable-build-system.md) for the building blocks and the recommended way to use them, the golden path.
 
 ## Community
 

@@ -5,7 +5,9 @@ updates:
   - package-ecosystem: github-actions
     cooldown:
       default-days: 7
-    directory: /
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: weekly
     groups:
@@ -47,7 +49,10 @@ updates:
   - package-ecosystem: npm
     cooldown:
       default-days: 7
-    directory: .github/actions/update-vscode-extensions
+    directories:
+      - .github/actions/container-size-diff
+      - .github/actions/generate-release-summary
+      - .github/actions/update-vscode-extensions
     schedule:
       interval: weekly
     commit-message:
@@ -58,3 +63,5 @@ updates:
     directory: .devcontainer
     schedule:
       interval: weekly
+    commit-message:
+      prefix: "chore(deps)"

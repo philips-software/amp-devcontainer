@@ -1,0 +1,83 @@
+---
+name: Linting & Formatting
+
+on:
+  workflow_call:
+    inputs:
+      runner-labels:
+        description: >-
+          JSON array used to select the runner.
+          Must be valid JSON.
+
+          Examples:
+            '["ubuntu-latest"]'
+            '["self-hosted", "linux", "x86_64"]'
+        required: false
+        type: string
+        default: '["ubuntu-latest"]'
+
+permissions: {}
+
+jobs:
+  zizmor:
+    name: 🌈 zizmor
+    runs-on: ${{ fromJson(inputs.runner-labels) }}
+    timeout-minutes: 10
+    permissions:
+      contents: read # is needed by actions/checkout to read the repository
+      actions: read # is needed by zizmorcore/zizmor-action
+      security-events: write # is needed by zizmorcore/zizmor-action for uploading sarif files
+    steps:
+      - uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          disable-sudo: true
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # zizmorcore/zizmor-action installs zizmor with `python3 -m pip`, which self-hosted runners don't always have
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        with:
+          persona: pedantic
+
+  linter:
+    name: 🧹 Lint & Format
+    runs-on: ${{ fromJson(inputs.runner-labels) }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read # is needed by github/codeql-action/upload-sarif in private repositories
+      pull-requests: write # is needed by oxsecurity/megalinter and reviewdog/action-suggester to post PR comments
+      security-events: write # is needed by oxsecurity/megalinter for uploading sarif files
+    steps:
+      - uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        with:
+          disable-sudo: true
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # flavors/dotnet is the smallest flavor of MegaLinter that contains the linters
+      # we are interested in.
+      - uses: oxsecurity/megalinter/flavors/dotnet@f2fe8c1cba37091848df3e524066c8c23ef353ed # v10.2.0
+        env:
+          APPLY_FIXES: all
+          VALIDATE_ALL_CODEBASE: true
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        if: success() || failure()
+        with:
+          sarif_file: megalinter-reports/megalinter-report.sarif
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success() || failure()
+        with:
+          name: Linter Report
+          path: |
+            megalinter-reports
+      - uses: reviewdog/action-suggester@fd22a83b1ebc13fd8aee5d57b06793fce6f20fb9 # v1.27.1
+        with:
+          tool_name: MegaLinter
