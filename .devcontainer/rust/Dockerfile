@@ -92,7 +92,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=from=extractor,target=/src <<EOF
 
     # Install the base system with all tool dependencies
-    apt-get update && apt-get install -y --no-install-recommends g++-15 rustup
+    apt-get update && apt-get install -y --no-install-recommends g++-15 gdb-multiarch rustup
 
     update-alternatives --install /usr/bin/cc cc /usr/bin/gcc-15 10 \
                         --slave /usr/bin/c++ c++ /usr/bin/g++-15
