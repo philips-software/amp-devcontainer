@@ -1,6 +1,3 @@
 cmake==4.4.4
 conan==2.34.0
 gcovr==8.8
-
-# Constraints to address pip-audit findings on transitive dependencies
-certifi>=2026.11.20  # GHSA-6q48-6c7w-9gw2
