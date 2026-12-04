@@ -202,7 +202,8 @@ Ubuntu packages come from a fixed [Ubuntu snapshot](https://snapshot.ubuntu.com/
 shared by all flavors and architectures. This also applies to subsequent
 `apt-get` commands inside the container. Weekly dependency-update pull requests
 advance the snapshot; manual updates can adopt urgent security fixes. External
-tools such as GitHub CLI retain independent version pins. The SBOM records the
+tools such as GitHub CLI and the Clang/LLVM toolchain (from apt.llvm.org) retain
+independent version pins. The SBOM records the
 versions actually installed.
 
 To opt into current Ubuntu packages in a disposable local container, replace
