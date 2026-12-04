@@ -319,6 +319,91 @@ teardown() {
   done
 }
 
+@test "line, function and region coverage should be reported using llvm-cov" {
+  # @sbdl test-sda-0021 is test { custom:title is [[[[@-LINE]]]]; requirement is req-sda-0003 }
+  build_and_run_llvm_cov_target clang partial
+
+  summarize_llvm_cov
+  assert_equal "$(llvm_cov_metric functions covered)/$(llvm_cov_metric functions count)" "1/2"
+  assert [ "$(llvm_cov_metric lines covered)" -gt 0 ]
+  assert [ "$(llvm_cov_metric lines covered)" -lt "$(llvm_cov_metric lines count)" ]
+  assert [ "$(llvm_cov_metric regions covered)" -lt "$(llvm_cov_metric regions count)" ]
+}
+
+@test "branch coverage should be reported using llvm-cov for the outcomes of a decision that were taken" {
+  # @sbdl test-sda-0022 is test { custom:title is [[[[@-LINE]]]]; requirement is req-sda-0003 }
+  for MODE_AND_BRANCHES in single:2 partial:4 full:6; do
+    build_and_run_llvm_cov_target clang "${MODE_AND_BRANCHES%%:*}"
+
+    summarize_llvm_cov
+    assert_equal "$(llvm_cov_metric branches covered)/$(llvm_cov_metric branches count)" "${MODE_AND_BRANCHES##*:}/6"
+  done
+}
+
+@test "MC/DC coverage should reveal conditions that do not show their independent effect using llvm-cov" {
+  # @sbdl test-sda-0023 is test { custom:title is [[[[@-LINE]]]]; requirement is req-sda-0003 }
+  build_and_run_llvm_cov_target clang partial
+
+  summarize_llvm_cov
+  assert_equal "$(llvm_cov_metric mcdc covered)/$(llvm_cov_metric mcdc count)" "1/3"
+
+  run llvm-cov show "${LLVM_COV_BINARY}" -instr-profile="${LLVM_COV_PROFDATA}" -show-mcdc "${COVERAGE_SOURCE_FILTER}"
+  assert_success
+  assert_output --partial "Number of Conditions: 3"
+  assert_output --partial "C2-Pair: not covered"
+  assert_output --partial "MC/DC Coverage for Decision: 33.33%"
+}
+
+@test "MC/DC coverage should be complete when every condition shows its independent effect using llvm-cov" {
+  # @sbdl test-sda-0024 is test { custom:title is [[[[@-LINE]]]]; requirement is req-sda-0003 }
+  build_and_run_llvm_cov_target clang full
+
+  summarize_llvm_cov
+  assert_equal "$(llvm_cov_metric mcdc covered)/$(llvm_cov_metric mcdc count)" "3/3"
+
+  run llvm-cov show "${LLVM_COV_BINARY}" -instr-profile="${LLVM_COV_PROFDATA}" -show-mcdc "${COVERAGE_SOURCE_FILTER}"
+  assert_success
+  assert_output --partial "MC/DC Coverage for Decision: 100.00%"
+
+  run llvm-cov report "${LLVM_COV_BINARY}" -instr-profile="${LLVM_COV_PROFDATA}" -show-mcdc-summary "${COVERAGE_SOURCE_FILTER}"
+  assert_success
+  assert_output --partial "decision.cpp"
+}
+
+@test "llvm-cov reports should be generated in the LCOV, JSON and HTML formats" {
+  # @sbdl test-sda-0025 is test { custom:title is [[[[@-LINE]]]]; requirement is req-sda-0003 }
+  build_and_run_llvm_cov_target clang partial
+
+  run llvm-cov export "${LLVM_COV_BINARY}" -instr-profile="${LLVM_COV_PROFDATA}" -format=lcov "${COVERAGE_SOURCE_FILTER}"
+  assert_success
+  assert_output --regexp "SF:.*/coverage/decision.cpp"
+  assert_output --partial "BRDA:"
+  assert_output --partial "end_of_record"
+
+  summarize_llvm_cov
+  run jq -e '.data[0].totals | has("lines", "branches", "mcdc")' "${COVERAGE_SUMMARY}"
+  assert_success
+
+  run llvm-cov show "${LLVM_COV_BINARY}" -instr-profile="${LLVM_COV_PROFDATA}" -format=html -output-dir="${BATS_TEST_TMPDIR}/html" "${COVERAGE_SOURCE_FILTER}"
+  assert_success
+  assert [ -s "${BATS_TEST_TMPDIR}/html/index.html" ]
+}
+
+@test "source-based coverage instrumentation should result in a Windows executable using the clang-cl driver" {
+  # @sbdl test-sda-0026 is test { custom:title is [[[[@-LINE]]]]; requirement is req-sda-0003 }
+  cmake --preset clang-cl
+  cmake --build --preset clang-cl-llvm-cov-modalities
+
+  # The cross-compiled executable cannot be executed on the container host, so no profile is collected
+  assert_windows_executable build/clang-cl/coverage/test-coverage-modalities-llvm.exe
+
+  run llvm-objdump --section-headers build/clang-cl/coverage/test-coverage-modalities-llvm.exe
+  assert_success
+  assert_output --partial ".lcovmap"
+  assert_output --partial ".lcovfun"
+  assert_output --partial ".lprfc"
+}
+
 @test "a mutation score should be calculated when mutation testing a testsuite" {
   skip "Mull does not yet support Clang 23 on Ubuntu"
   # @sbdl test-sda-0005 is test { custom:title is [[[[@-LINE]]]]; requirement is req-sda-0004 }
@@ -516,6 +601,35 @@ function stub_llvm_cov() {
   printf '#!/bin/sh\ntouch "%s/llvm-cov-called"\nexit 99\n' "${BATS_TEST_TMPDIR}" > "${STUB_DIR}/llvm-cov"
   chmod +x "${STUB_DIR}/llvm-cov"
   export PATH="${STUB_DIR}:${PATH}"
+}
+
+# Source-based coverage: the executable writes a raw profile, which llvm-profdata merges for llvm-cov.
+function build_and_run_llvm_cov_target() {
+  local PRESET=${1:?}
+  local MODE=${2:?}
+
+  cmake --preset ${PRESET}
+  cmake --build --preset ${PRESET}-llvm-cov-modalities
+
+  LLVM_COV_BINARY=build/${PRESET}/coverage/test-coverage-modalities-llvm
+  LLVM_COV_PROFDATA="${BATS_TEST_TMPDIR}/coverage.profdata"
+
+  # A raw profile is merged with an existing one, so start from scratch
+  rm -f "${BATS_TEST_TMPDIR}/coverage.profraw"
+  run env LLVM_PROFILE_FILE="${BATS_TEST_TMPDIR}/coverage.profraw" ${LLVM_COV_BINARY} ${MODE}
+  assert_success
+
+  run llvm-profdata merge -sparse "${BATS_TEST_TMPDIR}/coverage.profraw" -o "${LLVM_COV_PROFDATA}"
+  assert_success
+}
+
+function summarize_llvm_cov() {
+  COVERAGE_SUMMARY="${BATS_TEST_TMPDIR}/llvm-cov-summary.json"
+  llvm-cov export "${LLVM_COV_BINARY}" -instr-profile="${LLVM_COV_PROFDATA}" -summary-only "${COVERAGE_SOURCE_FILTER}" > "${COVERAGE_SUMMARY}"
+}
+
+function llvm_cov_metric() {
+  jq -er ".data[0].totals.${1:?}.${2:?}" "${COVERAGE_SUMMARY}"
 }
 
 function assert_imports() {
