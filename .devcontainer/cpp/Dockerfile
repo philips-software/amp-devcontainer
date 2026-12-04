@@ -5,7 +5,7 @@ ARG BASE_IMAGE=ghcr.io/philips-software/amp-devcontainer-base:edge
 # Public minisign key for verifying ccache releases,
 # taken from https://ccache.dev/minisign.pub
 ARG CCACHE_MINISIGN_PUBKEY=RWQX7yXbBedVfI4PNx6FLdFXu9GHUFsr28s4BVGxm4BeybtnX3P06saF
-ARG CCACHE_VERSION=4.14.2
+ARG CCACHE_VERSION=4.14.4
 ARG CPM_VERSION=0.43.1
 ARG INCLUDE_WHAT_YOU_USE_VERSION=0.27
 ARG LLVM_VERSION=23.1.7
@@ -21,9 +21,9 @@ FROM scratch AS downloader-amd64
 ARG CCACHE_VERSION
 ARG XWIN_VERSION
 
-ADD --checksum=sha256:bd1313f5316f594443dcb4113a4191c666ac6450e0cf016ff8cb8b080f46c160 \
+ADD --checksum=sha256:dbc51b98cf6813a9c46b410d1859a010043a20e161f762e483079f87af6f34ba \
  https://github.com/ccache/ccache/releases/download/v${CCACHE_VERSION}/ccache-${CCACHE_VERSION}-linux-x86_64-glibc.tar.xz /ccache.tar.xz
-ADD --checksum=sha256:ceb1801696622649844d2cdc0ba61c60864b5290636fa6b4ff24b17c33a55ca4 \
+ADD --checksum=sha256:77dea0d51aa031e94c8477f48120e18923bcecb04a6170f9d37e86eb37d2f7cb \
  https://github.com/ccache/ccache/releases/download/v${CCACHE_VERSION}/ccache-${CCACHE_VERSION}-linux-x86_64-glibc.tar.xz.minisig /ccache.tar.xz.minisig
 ADD --checksum=sha256:d870eb4b2f390878af6da1ccd3cf321d22fcb72720984853b4be732ae597fc88 \
  https://github.com/Jake-Shadle/xwin/releases/download/${XWIN_VERSION}/xwin-${XWIN_VERSION}-x86_64-unknown-linux-musl.tar.gz /xwin.tar.gz
@@ -34,9 +34,9 @@ FROM scratch AS downloader-arm64
 ARG CCACHE_VERSION
 ARG XWIN_VERSION
 
-ADD --checksum=sha256:1f3c155db005d3d1b99ce5c8ce40a1afd45507fef0168c36a6b0fd6e628d0168 \
+ADD --checksum=sha256:c39dee23d2c9f65d1cfff62d44d93511d7f618978b4b436da806b137fe9799b4 \
  https://github.com/ccache/ccache/releases/download/v${CCACHE_VERSION}/ccache-${CCACHE_VERSION}-linux-aarch64-glibc.tar.xz /ccache.tar.xz
-ADD --checksum=sha256:e2c6ea7eea5603935a9ad53ae1f2d8055261ff09bd573274f57d16f9c9491a14 \
+ADD --checksum=sha256:fa079bcdd2059f7b64d31040ad8e9b2f16de02007abea9221305285cda7ac29e \
  https://github.com/ccache/ccache/releases/download/v${CCACHE_VERSION}/ccache-${CCACHE_VERSION}-linux-aarch64-glibc.tar.xz.minisig /ccache.tar.xz.minisig
 ADD --checksum=sha256:6d56d28537a86f37aa3d041318898f25ee3100c6b6ec332ad873c28faf37be23 \
  https://github.com/Jake-Shadle/xwin/releases/download/${XWIN_VERSION}/xwin-${XWIN_VERSION}-aarch64-unknown-linux-musl.tar.gz /xwin.tar.gz
