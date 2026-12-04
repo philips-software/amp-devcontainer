@@ -271,12 +271,32 @@ jobs:
           container: ${{ needs.sanitize-image-name.outputs.fully-qualified-image-name }}:${{ steps.metadata.outputs.version }}
       - run: |
           set -Eeuo pipefail
-          wget -qO diffoci https://github.com/reproducible-containers/diffoci/releases/download/v0.1.8/diffoci-v0.1.8.linux-amd64
+
+          # Use the diffoci binary that matches the architecture of the runner
+          case "${RUNNER_ARCH}" in
+            X64)
+              DIFFOCI_ARCH=amd64
+              DIFFOCI_SHA256="${DIFFOCI_SHA256_AMD64}"
+              ;;
+            ARM64)
+              DIFFOCI_ARCH=arm64
+              DIFFOCI_SHA256="${DIFFOCI_SHA256_ARM64}"
+              ;;
+            *)
+              echo "error: diffoci is not available for runner architecture '${RUNNER_ARCH}'" >&2
+              exit 1
+              ;;
+          esac
+
+          gh release download v0.1.8 --repo reproducible-containers/diffoci \
+            --pattern "diffoci-v0.1.8.linux-${DIFFOCI_ARCH}" --output diffoci
           echo "${DIFFOCI_SHA256}  diffoci" | sha256sum --check --strict -
           chmod +x diffoci
           ./diffoci diff --semantic --report-file=container-diff.json "${FROM_CONTAINER}" "${TO_CONTAINER}" || true
         env:
-          DIFFOCI_SHA256: 01e6b50c1568c9d61c758ef6da81869f2c26c852698d73dca961b3617effe949
+          GH_TOKEN: ${{ github.token }}
+          DIFFOCI_SHA256_AMD64: 01e6b50c1568c9d61c758ef6da81869f2c26c852698d73dca961b3617effe949
+          DIFFOCI_SHA256_ARM64: a14c868a59c988b5f19715563f10576589c82d37a08c0d3c39f4c1ac2b1fec4c
           FROM_CONTAINER: ${{ needs.sanitize-image-name.outputs.fully-qualified-image-name }}:edge
           TO_CONTAINER: ${{ needs.sanitize-image-name.outputs.fully-qualified-image-name }}:${{ steps.metadata.outputs.version }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
