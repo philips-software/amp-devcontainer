@@ -23,9 +23,10 @@ setup() {
   run cat /etc/apt/ubuntu-snapshot
   assert_success
   assert_output "${EXPECTED_SNAPSHOT}"
-  run grep '^URIs:' /etc/apt/sources.list.d/ubuntu.sources
+  # Every repository stanza (archive and security) must point at the snapshot
+  run bash -c "grep '^URIs:' /etc/apt/sources.list.d/ubuntu.sources | sort -u"
   assert_success
-  assert_output --regexp "^URIs: https://snapshot.ubuntu.com/ubuntu/${EXPECTED_SNAPSHOT}/$"
+  assert_output "URIs: https://snapshot.ubuntu.com/ubuntu/${EXPECTED_SNAPSHOT}/"
 }
 
 # bats test_tags=Compatibility,Version
