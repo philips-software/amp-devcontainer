@@ -109,6 +109,9 @@ SOURCE
 
    # Keep root's bashrc configured for image build and maintenance commands.
    cp /etc/skel/.bashrc /root/.bashrc
+
+   # The package indexes are not kept in the image
+   rm -rf /var/lib/apt/lists/*
 EOF
 
 USER 1000

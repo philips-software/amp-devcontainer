@@ -15,6 +15,8 @@ ENV PYTHONPYCACHEPREFIX=/home/code/.cache/python
 # The sequence is important. Hadolint (2.15) forgets the shell when there are other options in between SHELL and RUN
 SHELL ["/bin/bash", "-Eeuo", "pipefail", "-c"]
 
+# The Ubuntu packages are pinned by the snapshot of the base image
+# hadolint ignore=DL3008
 RUN --mount=type=bind,source=.devcontainer/docs/requirements.txt,target=/tmp/requirements.txt \
     --mount=type=cache,target=/cache,sharing=locked \
     --mount=type=cache,target=/var/cache/apt,sharing=locked \
@@ -33,6 +35,9 @@ RUN --mount=type=bind,source=.devcontainer/docs/requirements.txt,target=/tmp/req
 
     # Update python alternative to the correct version
     update-alternatives --install /usr/bin/python python /usr/bin/python3 10
+
+    # The package indexes are not kept in the image
+    rm -rf /var/lib/apt/lists/*
 EOF
 
 # Create runtime directories outside the BuildKit cache mount so they persist in the image.

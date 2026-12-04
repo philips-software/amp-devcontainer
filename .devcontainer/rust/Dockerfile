@@ -84,6 +84,8 @@ ENV BINSTALL_DISABLE_TELEMETRY=true \
 # The sequence is important. Hadolint (2.15) forgets the shell when there are other options in between SHELL and RUN
 SHELL ["/bin/bash", "-Eeuo", "pipefail", "-c"]
 
+# The Ubuntu packages are pinned by the snapshot of the base image
+# hadolint ignore=DL3008
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/log,sharing=locked \
     --mount=from=extractor,target=/src <<EOF
@@ -134,6 +136,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         add-sbom-note probe-rs-tools "${PROBE_RS_TOOLS_VERSION}" "pkg:cargo/probe-rs-tools@${PROBE_RS_TOOLS_VERSION}" \
             "${CARGO_HOME}"/bin/probe-rs "${CARGO_HOME}"/bin/cargo-embed "${CARGO_HOME}"/bin/cargo-flash
     fi
+
+    # The package indexes are not kept in the image
+    rm -rf /var/lib/apt/lists/*
 EOF
 
 USER 1000

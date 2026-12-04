@@ -206,6 +206,7 @@ SOURCE
     apt-get purge -y "libclang-${LLVM_MAJOR_VERSION}-dev" "llvm-${LLVM_MAJOR_VERSION}-dev"
     apt-get autoremove -y
     apt-get clean
+    rm -rf /var/lib/apt/lists/*
 
     # Update all tool alternatives to the correct version
     update-alternatives --install /usr/bin/gcc gcc /usr/bin/gcc-15 10 \

@@ -14,7 +14,7 @@ TEMP=$(mktemp -d)
 trap 'rm -f "${TEMP}/InRelease"; rmdir "${TEMP}"' EXIT
 
 for SUITE in "${CODENAME}" "${CODENAME}-updates" "${CODENAME}-security" "${CODENAME}-backports"; do
-    curl --fail --silent --show-error --location --retry 3 --max-time 120 \
+    curl --fail --silent --show-error --proto '=https' --tlsv1.2 --location --retry 3 --max-time 120 \
         "https://snapshot.ubuntu.com/ubuntu/${SNAPSHOT}/dists/${SUITE}/InRelease" \
         -o "${TEMP}/InRelease"
     gpgv --keyring /usr/share/keyrings/ubuntu-archive-keyring.gpg "${TEMP}/InRelease"
