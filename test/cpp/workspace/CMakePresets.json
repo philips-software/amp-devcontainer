@@ -122,6 +122,31 @@
       "targets": ["test-coverage"]
     },
     {
+      "name": "gcc-coverage-modalities",
+      "configurePreset": "gcc",
+      "targets": ["test-coverage-modalities"]
+    },
+    {
+      "name": "clang-coverage-modalities",
+      "configurePreset": "clang",
+      "targets": ["test-coverage-modalities"]
+    },
+    {
+      "name": "clang-cl-coverage-modalities",
+      "configurePreset": "clang-cl",
+      "targets": ["test-coverage-modalities"]
+    },
+    {
+      "name": "clang-llvm-cov-modalities",
+      "configurePreset": "clang",
+      "targets": ["test-coverage-modalities-llvm"]
+    },
+    {
+      "name": "clang-cl-llvm-cov-modalities",
+      "configurePreset": "clang-cl",
+      "targets": ["test-coverage-modalities-llvm"]
+    },
+    {
       "name": "cpm",
       "configurePreset": "cpm",
       "targets": ["test-cpm"]
