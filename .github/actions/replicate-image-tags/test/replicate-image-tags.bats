@@ -18,22 +18,26 @@ setup() {
 
   GITHUB_OUTPUT="${FAKE_DIR}/github-output"
 
-  export FAKE_DIR GITHUB_OUTPUT FAKE_OTHER_DIGEST SOURCE
+  export FAKE_DIR GITHUB_OUTPUT FAKE_DIGEST FAKE_OTHER_DIGEST SOURCE
   export -f gh docker
 }
 
-# 'release view' reports a published release unless configured otherwise, and 'attestation verify' succeeds
-# unless the digest is marked as unverified.
+# 'release view' reports a published release unless configured otherwise, with the attestation asset of
+# every digest in FAKE_RELEASE_DIGESTS (default: FAKE_DIGEST), and 'attestation verify' succeeds unless the
+# digest is marked as unverified.
 gh() {
   echo "$*" >> "${FAKE_DIR}/gh-calls"
   case "$1 $2" in
     "release view")
-      [[ "$4 $5 $6 $7" == "--json isDraft --jq .isDraft" ]] || return 64
+      [[ "$4 $5" == "--json isDraft,assets" ]] || return 64
       if [[ -e "${FAKE_DIR}/release-not-found" ]]; then
         echo "release not found" >&2
         return 1
       fi
-      printf '%s\n' "${FAKE_RELEASE_DRAFT:-false}"
+      # shellcheck disable=SC2086
+      jq -nc --argjson draft "${FAKE_RELEASE_DRAFT:-false}" '{isDraft: $draft, assets: [
+        $ARGS.positional[] | {name: "fake-owner-fake-image_\(sub(":"; "_")).intoto.jsonl", state: "uploaded"}]}' \
+        --args ${FAKE_RELEASE_DIGESTS-${FAKE_DIGEST}}
       ;;
     "attestation verify")
       [[ ! -e "${FAKE_DIR}/unverified" ]]
@@ -90,8 +94,7 @@ add_ref() {
 }
 
 run_script() {
-  RELEASE_TAG=9.9.9-fake SOURCE_IMAGE=${SOURCE} GH_REPO=fake-owner/fake-repo \
-    FAKE_RELEASE_DRAFT="${FAKE_RELEASE_DRAFT:-false}" run bash "${SCRIPT}"
+  RELEASE_TAG=9.9.9-fake SOURCE_IMAGE=${SOURCE} GH_REPO=fake-owner/fake-repo run bash "${SCRIPT}"
 }
 
 creates() {
@@ -116,13 +119,13 @@ creates() {
   TAGS="${TARGET_ONE}:1.2.3" run_script
   assert_success
   run cat "${FAKE_DIR}/gh-calls"
-  assert_output $'release view 9.9.9-fake --json isDraft --jq .isDraft\nattestation verify --repo fake-owner/fake-repo oci://'"${SOURCE}@${FAKE_DIGEST}"
+  assert_output $'release view 9.9.9-fake --json isDraft,assets\nattestation verify --repo fake-owner/fake-repo oci://'"${SOURCE}@${FAKE_DIGEST}"
 
   rm "${FAKE_DIR}/gh-calls" "${FAKE_DIR}/refs/${TARGET_ONE//\//_}:1.2.3"
   TAGS="${TARGET_ONE}:1.2.3" SIGNER_WORKFLOW=fake-owner/fake-repo/.github/workflows/fake.yml run_script
   assert_success
   run cat "${FAKE_DIR}/gh-calls"
-  assert_output $'release view 9.9.9-fake --json isDraft --jq .isDraft\nattestation verify --repo fake-owner/fake-repo --signer-workflow fake-owner/fake-repo/.github/workflows/fake.yml oci://'"${SOURCE}@${FAKE_DIGEST}"
+  assert_output $'release view 9.9.9-fake --json isDraft,assets\nattestation verify --repo fake-owner/fake-repo --signer-workflow fake-owner/fake-repo/.github/workflows/fake.yml oci://'"${SOURCE}@${FAKE_DIGEST}"
 }
 
 @test "nothing is written when the release is missing" {
@@ -143,10 +146,21 @@ creates() {
   refute [ -e "${FAKE_DIR}/docker-calls" ]
 }
 
+@test "nothing is written when the digest is not the image of the release" {
+  add_ref "${SOURCE}:9.9.9-fake" "${FAKE_DIGEST}"
+
+  FAKE_RELEASE_DIGESTS=${FAKE_OTHER_DIGEST} TAGS="${TARGET_ONE}:1.2.3" run_script
+
+  assert_failure
+  assert_output --partial "has no asset fake-owner-fake-image_${FAKE_DIGEST//:/_}.intoto.jsonl"
+  refute grep -q "^attestation verify" "${FAKE_DIR}/gh-calls"
+  refute creates
+}
+
 @test "the digest of a manifest list is used" {
   printf '{"manifests": [{"digest": "%s"}]}' "${FAKE_OTHER_DIGEST}" > "${FAKE_DIR}/refs/${SOURCE//\//_}:9.9.9-fake"
 
-  TAGS="${TARGET_ONE}:1.2.3" run_script
+  FAKE_RELEASE_DIGESTS=${FAKE_OTHER_DIGEST} TAGS="${TARGET_ONE}:1.2.3" run_script
 
   assert_success
   run creates
@@ -169,7 +183,7 @@ creates() {
   assert_failure
   assert_output --partial "${SOURCE}:9.9.9-fake not found"
   run cat "${FAKE_DIR}/gh-calls"
-  assert_output "release view 9.9.9-fake --json isDraft --jq .isDraft"
+  assert_output "release view 9.9.9-fake --json isDraft,assets"
   refute creates
 }
 
@@ -241,6 +255,17 @@ creates() {
 
   assert_failure
   assert_output --partial "${TARGET_ONE}:1.2.3 could not be inspected: ERROR: unauthorized"
+  refute creates
+}
+
+@test "a registry error with 404 in a port or path is not mistaken for a tag that does not exist" {
+  add_ref "${SOURCE}:9.9.9-fake" "${FAKE_DIGEST}"
+  echo "ERROR: 401 Unauthorized: https://registry.example.invalid:4040/v2/fake-org/fake-image/manifests/1.2.3" > "${FAKE_DIR}/inspect-error"
+
+  TAGS="${TARGET_ONE}:1.2.3" run_script
+
+  assert_failure
+  assert_output --partial "${TARGET_ONE}:1.2.3 could not be inspected: ERROR: 401 Unauthorized"
   refute creates
 }
 

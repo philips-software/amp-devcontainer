@@ -7,13 +7,13 @@ The token of a workflow (`github.token`) is only valid for the GitHub Container 
 Sending it to another registry fails the login, and hands that registry a token it has no business with.
 So the action decides per registry:
 
-| Credentials           | Registry                               | Result                                                                                          |
-|-----------------------|----------------------------------------|-------------------------------------------------------------------------------------------------|
-| username and password | any                                    | Logs in with them (`authentication` is `credentials`).                                          |
-| none                  | `ghcr.io`                              | Logs in with the identity of the workflow (`github`).                                           |
-| none                  | any other                              | Does not log in, the registry is used anonymously (`anonymous`), enough to pull public images.  |
-| none                  | any other, `require-credentials: true` | Fails, because pushing is not possible anonymously.                                             |
-| only one of them      | any                                    | Fails, that is a mistake in the configuration.                                                  |
+| Credentials           | Registry                               | Result                                                                                         |
+|-----------------------|----------------------------------------|------------------------------------------------------------------------------------------------|
+| username and password | any                                    | Logs in with them (`authentication` is `credentials`).                                         |
+| none                  | `ghcr.io`                              | Logs in with the identity of the workflow (`github`).                                          |
+| none                  | any other                              | Does not log in, the registry is used anonymously (`anonymous`), enough to pull public images. |
+| none                  | any other, `require-credentials: true` | Fails, because pushing is not possible anonymously.                                            |
+| only one of them      | any                                    | Fails, that is a mistake in the configuration.                                                 |
 
 The login is undone when the job ends, by `docker/login-action`.
 

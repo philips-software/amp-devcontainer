@@ -1,6 +1,6 @@
 # replicate-image-tags
 
-Verifies the attestation of an image from a published, non-draft release, and copies it to more tags in the same registry or in other registries.
+Verifies the attestation of an image from a published, non-draft release, and that it is the image of that release, and copies it to more tags in the same registry or in other registries.
 This makes the images of a release available in more than one registry, such as Docker Hub or Artifactory, without building them again.
 The copy has the same digest as the image of the release, so the attestation, SBOM and tool inventory of the release are valid for it too.
 
@@ -8,10 +8,11 @@ The action:
 
 1. requires a published, non-draft release with the given tag;
 2. resolves the digest of `source-image:release-tag`;
-3. verifies the attestation of that digest against the repository that built it and optionally the re-usable workflow that signed it;
-4. checks every tag: a tag that does not exist is going to be created, a tag that has the digest is left alone, and a tag that has another digest fails the action, because a tag is never moved;
-5. creates all missing tags in one `docker buildx imagetools create`, which copies the manifests and blobs between registries and preserves the digest;
-6. checks that every tag resolves to the verified digest.
+3. requires the release to have the `<owner>-<image-basename>_<digest>.intoto.jsonl` asset of that digest, as attached by [upload-release-assets](../upload-release-assets/README.md), so a source tag that was moved to another image is not copied;
+4. verifies the attestation of that digest against the repository that built it and optionally the re-usable workflow that signed it;
+5. checks every tag: a tag that does not exist is going to be created, a tag that has the digest is left alone, and a tag that has another digest fails the action, because a tag is never moved;
+6. creates all missing tags in one `docker buildx imagetools create`, which copies the manifests and blobs between registries and preserves the digest;
+7. checks that every tag resolves to the verified digest.
 
 Everything is checked before the first tag is written, and writing a tag that is in place does nothing, so the action can be run again after a failure.
 A registry that can't be read, for example because of a login that is not valid, fails the action: it is not taken for a tag that does not exist.
@@ -45,16 +46,16 @@ The caller needs `contents: read` to check that the release is published, `attes
 
 ## Inputs and outputs
 
-| Name              | Kind   | Required | Description                                                                                                                                                  |
-|-------------------|--------|----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `github-token`    | input  | no       | Token used to verify the attestation. Defaults to the workflow token.                                                                                        |
-| `release-tag`     | input  | yes      | Tag of the source image that identifies the image to copy.                                                                                                   |
-| `signer-workflow` | input  | no       | Re-usable workflow that signed the attestation, as `<owner>/<repository>/<path>`. Defaults to `wc-build-push.yml` of amp-devcontainer.                       |
-| `source-image`    | input  | yes      | The image to copy, without tag.                                                                                                                              |
-| `tags`            | input  | yes      | Newline-separated image references, including the tag, that the image is copied to. At least one.                                                            |
-| `digest`          | output | -        | Digest of the image that all the tags have.                                                                                                                  |
+| Name              | Kind   | Required | Description                                                                                                                            |
+|-------------------|--------|----------|----------------------------------------------------------------------------------------------------------------------------------------|
+| `github-token`    | input  | no       | Token used to read the release and verify the attestation. Defaults to the workflow token.                                             |
+| `release-tag`     | input  | yes      | Tag of the source image that identifies the image to copy.                                                                             |
+| `signer-workflow` | input  | no       | Re-usable workflow that signed the attestation, as `<owner>/<repository>/<path>`. Defaults to `wc-build-push.yml` of amp-devcontainer. |
+| `source-image`    | input  | yes      | The image to copy, without tag.                                                                                                        |
+| `tags`            | input  | yes      | Newline-separated image references, including the tag, that the image is copied to. At least one.                                      |
+| `digest`          | output | -        | Digest of the image that all the tags have.                                                                                            |
 
-The action fails when the release is missing or still a draft, when the image of the release does not exist, when its attestation can't be verified, when a tag has another digest, when a registry can't be read or written, when a reference has no tag, or when there are no tags.
+The action fails when the release is missing or still a draft, when the release has no attestation asset for the digest of the image, when the image of the release does not exist, when its attestation can't be verified, when a tag has another digest, when a registry can't be read or written, when a reference has no tag, or when there are no tags.
 
 > [!NOTE]
 > The check of a tag and the write are not atomic, because registries have no conditional write for a tag. A tag that another run creates in between, with another digest, is overwritten. Don't run two replications of the same tags at the same time.

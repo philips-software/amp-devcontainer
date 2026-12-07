@@ -32,7 +32,7 @@ digest_of() {
 
   if manifest=$(docker buildx imagetools inspect "${reference}" --format '{{json .}}' 2> "${work_directory}/inspect.log"); then
     jq -er '.manifest.digest // .manifests[0].digest' <<< "${manifest}"
-  elif grep -qiE 'not found|manifest unknown|name unknown|does not exist|404' "${work_directory}/inspect.log"; then
+  elif grep -qiE 'not found|manifest unknown|name unknown|does not exist' "${work_directory}/inspect.log"; then
     return 0
   else
     echo "error: ${reference} could not be inspected: $(< "${work_directory}/inspect.log")" >&2
@@ -58,20 +58,27 @@ if [[ ${#references[@]} -eq 0 ]]; then
   exit 1
 fi
 
-if is_draft=$(gh release view "${release_tag}" --json isDraft --jq '.isDraft'); then
-  case "${is_draft}" in
-    false) ;;
-    true) echo "::error::Release ${release_tag} is a draft, refusing to replicate it"; exit 1 ;;
-    *) echo "::error::Unexpected draft state of release ${release_tag}: ${is_draft}"; exit 1 ;;
-  esac
-else
+if ! release=$(gh release view "${release_tag}" --json isDraft,assets); then
   echo "::error::Could not read release ${release_tag} in ${repository}, refusing to replicate it" >&2
   exit 1
 fi
+case $(jq -r '.isDraft' <<< "${release}") in
+  false) ;;
+  true) echo "::error::Release ${release_tag} is a draft, refusing to replicate it"; exit 1 ;;
+  *) echo "::error::Unexpected draft state of release ${release_tag}: $(jq -c '.isDraft' <<< "${release}")"; exit 1 ;;
+esac
 
 source_digest=$(digest_of "${source_image}:${release_tag}")
 if [[ -z "${source_digest}" ]]; then
   echo "error: ${source_image}:${release_tag} not found" >&2
+  exit 1
+fi
+
+# The tag of the source image can be moved, the release asset that upload-release-assets attached for the
+# digest proves that this digest is the image of the release, with its SBOM and tool inventory
+evidence="${repository%%/*}-${source_image##*/}_${source_digest//:/_}.intoto.jsonl"
+if ! jq -e --arg name "${evidence}" 'any(.assets[]?; .name == $name and .state == "uploaded")' <<< "${release}" > /dev/null; then
+  echo "::error::Release ${release_tag} has no asset ${evidence}, ${source_image}:${release_tag} is not the image of the release" >&2
   exit 1
 fi
 

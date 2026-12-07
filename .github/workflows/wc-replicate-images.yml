@@ -93,6 +93,13 @@ jobs:
             echo "::error::No images to replicate"
             exit 1
           fi
+          # Every copy is named after the basename of its image, so two images with the same basename would
+          # be copied to the same target by jobs that run in parallel
+          duplicates=$(jq -r 'map(split("/") | last) | group_by(.) | map(select(length > 1) | first) | join(", ")' <<< "${images}")
+          if [[ -n "${duplicates}" ]]; then
+            echo "::error::More than one image with the basename: ${duplicates}"
+            exit 1
+          fi
           echo "images=${images}" >> "${GITHUB_OUTPUT}"
         env:
           IMAGES: ${{ inputs.images }}
