@@ -381,7 +381,7 @@ teardown() {
   assert_output --partial "end_of_record"
 
   summarize_llvm_cov
-  run jq -e '.data[0].totals | has("lines", "branches", "mcdc")' "${COVERAGE_SUMMARY}"
+  run jq -e '.data[0].totals | [has("lines", "branches", "mcdc")] | all' "${COVERAGE_SUMMARY}"
   assert_success
 
   run llvm-cov show "${LLVM_COV_BINARY}" -instr-profile="${LLVM_COV_PROFDATA}" -format=html -output-dir="${BATS_TEST_TMPDIR}/html" "${COVERAGE_SOURCE_FILTER}"
