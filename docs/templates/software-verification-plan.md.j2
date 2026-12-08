@@ -37,6 +37,7 @@ This document covers the following verification activities:
 - **Gherkin verification tests**: Scenario-based tests defined in Gherkin feature files and executed with Playwright. These tests verify behavioral requirements at the system level.
 - **BATS integration tests**: Shell-based integration tests defined in BATS (Bash Automated Testing System) files. These tests verify tool availability, version alignment, and end-to-end compilation and analysis workflows.
 - **CI Verification Gates**: Automated verification activities executed as part of continuous integration and release workflows. A verification gate prevents further workflow execution when a verification criterion is not satisfied. Verification gates provide objective evidence that specific requirements have been verified prior to release.
+- **Analysis, Inspection, and Demonstration**: Defined activities may review generated reports, configuration, artifacts, or representative system operation. Their results are not implied by the existence of an activity definition.
 
 ## References
 
@@ -132,6 +133,14 @@ Detailed expected results are maintained alongside the verification implementati
 
 Evidence may be retained in the form of test results, workflow logs, generated reports, attestations, SBOMs, provenance records, and other lifecycle artifacts.
 
+## Verification Records
+
+The CI and release workflows generate per-flavor records for container build and test jobs and an aggregate record for the workflow run. Records identify the workflow run and attempt, source revision and ref, document/model version, verification-suite revision, available container image digests, job results, applicable verification activities, and links or names for related evidence artifacts.
+
+Record results distinguish **PASS**, **FAIL**, **CANCELLED**, **NOT_RUN**, and **NOT_APPLICABLE**. Aggregate records also report whether all expected per-flavor records were present. A suite-level result does not imply a separately recorded result for every test in that suite; the linked test reports remain the source for individual outcomes.
+
+Records and SHA-256 checksum files are uploaded as GitHub Actions artifacts with a configured 90-day retention period. The checksums support integrity checks while the artifacts are available; they are not cryptographic signatures, and GitHub Actions artifacts are not treated as a permanent or immutable archive. Organizations retaining qualification evidence should preserve the record and referenced artifacts in their controlled evidence repository.
+
 # Verification Activities by Requirement Area
 {%- for id, item in sbdl.items() %}
 {%- if item.type == 'aspect' and 'custom:title' in item %}
@@ -143,12 +152,6 @@ Evidence may be retained in the form of test results, workflow logs, generated r
 {%- set req = sbdl[req_ref.identifier] %}
 
 ### {{ req_ref.identifier }}: {{ utils.reencode(utils.strip_gherkin_prefix(req['custom:title'])) }}
-{%- if 'custom:verification-type' in req %}
-
-_Verification method_
-
-{{ utils.reencode(req['custom:verification-type']) }}
-{%- endif %}
 {%- if 'custom:verification-rationale' in req %}
 
 _Verification rationale_
@@ -157,21 +160,25 @@ _Verification rationale_
 {%- endif %}
 
 _Verification activities_
-{% set ns_tests = namespace(has_tests=false) -%}
-{%- for test_id, test_elem in sbdl.items() -%}
-{%- if test_elem.type == 'test' -%}
-{%- if 'requirement' in test_elem -%}
-{%- for test_req_ref in test_elem.requirement if test_req_ref.identifier == req_ref.identifier -%}
-{%- set ns_tests.has_tests = true %}
-- **{{ test_id }}**: {{ utils.reencode(utils.strip_bats_syntax(test_elem['custom:title'])) }}
-  Source: {% if test_elem.reference is defined and test_elem.reference %}`{{ test_elem.reference }}`{% else %}Unavailable{% endif %}
+{% set ns_activities = namespace(has_activities=false) -%}
+{%- for activity_id, activity in sbdl.items() -%}
+{%- if activity.type in ['test', 'verification_activity'] and 'requirement' in activity -%}
+{%- for activity_req_ref in activity.requirement if activity_req_ref.identifier == req_ref.identifier -%}
+{%- set ns_activities.has_activities = true %}
+- **{{ activity_id }}** ({{ (activity['custom:verification-method'] if 'custom:verification-method' in activity else 'Test') | verification_method }}): {{ utils.reencode(utils.strip_bats_syntax(activity['custom:title']) if activity.type == 'test' else activity['custom:title']) }}
+  Source: {% if activity.reference is defined and activity.reference %}`{{ activity.reference }}`{% else %}Unavailable{% endif %}
+{%- if 'custom:acceptance-criteria' in activity %}
+  Acceptance criteria: {{ utils.reencode(activity['custom:acceptance-criteria']) }}
+{%- endif %}
 {%- endfor -%}
-{%- endif -%}
 {%- endif -%}
 {%- endfor -%}
 
-{%- if not ns_tests.has_tests %}
-- *No verification activity traced to this requirement.*
+{%- if not ns_activities.has_activities %}
+{%- set disposition = req['custom:verification-disposition'] if 'custom:verification-disposition' in req else '' -%}
+{%- set rationale = req['custom:verification-disposition-rationale'] if 'custom:verification-disposition-rationale' in req else '' -%}
+{%- set status = disposition | traceability_disposition(rationale, false) %}
+- *{{ status }}*: {{ rationale if rationale else 'No verification activity declared.' }}
 {%- endif -%}
 
 {%- endfor %}

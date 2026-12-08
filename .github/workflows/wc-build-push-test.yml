@@ -103,6 +103,9 @@ on:
             '.devcontainer/<flavor>/tool-inventory.json'
         required: false
         type: string
+      verification-record-name:
+        required: true
+        type: string
     outputs:
       digest:
         value: ${{ jobs.build-push.outputs.digest }}
@@ -110,6 +113,14 @@ on:
         value: ${{ jobs.build-push.outputs.fully-qualified-image-name }}
       image-basename:
         value: ${{ jobs.build-push.outputs.image-basename }}
+      image-size-analysis-result:
+        value: ${{ jobs.build-push.outputs.image-size-analysis-result }}
+      manifest-architectures-result:
+        value: ${{ jobs.build-push.outputs.manifest-architectures-result }}
+      provenance-verification-result:
+        value: ${{ jobs.build-push.outputs.provenance-verification-result }}
+      signature-verification-result:
+        value: ${{ jobs.build-push.outputs.signature-verification-result }}
       version:
         value: ${{ jobs.build-push.outputs.version }}
     secrets:
@@ -157,7 +168,7 @@ jobs:
       build-test-runner-labels: ${{ inputs.build-test-runner-labels }}
       tool-inventory-file: ${{ inputs.tool-inventory-file }}
 
-  # @sbdl test-compat-0001 is test { custom:title is "Docker runtime compatibility"; requirement is req-compat-0001 }
+  # @sbdl test-compat-0001 is test { custom:title is "Docker runtime and architecture compatibility"; requirement is req-compat-0001, req-compat-0002 }
   integration-test-docker:
     name: 🧪
     if: ${{ inputs.integration-test-file }}
@@ -174,7 +185,7 @@ jobs:
       registry: ${{ inputs.registry }}
       test-file: ${{ inputs.integration-test-file }}
 
-  # @sbdl test-compat-0002 is test { custom:title is "Podman runtime compatibility"; requirement is req-compat-0001 }
+  # @sbdl test-compat-0002 is test { custom:title is "Podman runtime and architecture compatibility"; requirement is req-compat-0001, req-compat-0002 }
   integration-test-podman:
     name: 🧪
     if: ${{ inputs.integration-test-file && inputs.integration-test-podman }}
@@ -202,3 +213,53 @@ jobs:
       devcontainer-file: ${{ inputs.acceptance-test-devcontainer-file }}
       acceptance-test-path: ${{ inputs.acceptance-test-path }}
       acceptance-test-tag: ${{ inputs.acceptance-test-tag }}
+
+  verification-record:
+    name: 📋 Verification Record (${{ inputs.verification-record-name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    needs: [build-push, integration-test-docker, integration-test-podman, acceptance-test]
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
+        with:
+          disable-sudo: true
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create container verification record
+        env:
+          ACCEPTANCE_ENABLED: ${{ inputs.acceptance-test-path != '' && inputs.acceptance-test-devcontainer-file != '' }}
+          ACCEPTANCE_RESULT: ${{ needs.acceptance-test.result }}
+          ACCEPTANCE_TAG: ${{ inputs.acceptance-test-tag }}
+          ACCEPTANCE_TEST_PATH: ${{ inputs.acceptance-test-path }}
+          BUILD_RESULT: ${{ needs.build-push.result }}
+          DOCKER_ENABLED: ${{ inputs.integration-test-file != '' }}
+          DOCKER_RESULT: ${{ needs.integration-test-docker.result }}
+          IMAGE_BASENAME: ${{ needs.build-push.outputs.image-basename }}
+          IMAGE_DIGEST: ${{ needs.build-push.outputs.digest }}
+          IMAGE_NAME: ${{ needs.build-push.outputs.fully-qualified-image-name }}
+          INTEGRATION_TEST_FILE: ${{ inputs.integration-test-file }}
+          MANIFEST_RESULT: ${{ needs.build-push.outputs.manifest-architectures-result }}
+          PODMAN_ENABLED: ${{ inputs.integration-test-file != '' && inputs.integration-test-podman }}
+          PODMAN_RESULT: ${{ needs.integration-test-podman.result }}
+          PROVENANCE_RESULT: ${{ needs.build-push.outputs.provenance-verification-result }}
+          RECORD_NAME: ${{ inputs.verification-record-name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SIGNATURE_RESULT: ${{ needs.build-push.outputs.signature-verification-result }}
+          SIZE_RESULT: ${{ needs.build-push.outputs.image-size-analysis-result }}
+          SOURCE_REF: ${{ github.ref }}
+          SOURCE_REVISION: ${{ github.sha }}
+          WORKFLOW_NAME: ${{ github.workflow }}
+        run: bash scripts/create-container-verification-record.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verification-record-${{ inputs.verification-record-name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            verification-record-${{ inputs.verification-record-name }}.json
+            verification-record-${{ inputs.verification-record-name }}.json.sha256
+          if-no-files-found: error
+          retention-days: 90

@@ -34,19 +34,48 @@ jobs:
           sbdl -m compile -r . > amp-devcontainer.sbdl
       - name: Create document control context
         env:
+          GITHUB_REF: ${{ github.ref }}
           GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_SHA: ${{ github.sha }}
           IS_RELEASE: ${{ inputs.is-release }}
         run: |
           set -Eeuo pipefail
+
+          document_version="$(jq -er '.["."]' .release-please-manifest.json)"
+          source_sha="${GITHUB_SHA:-GIT_HASH_UNAVAILABLE}"
+          source_ref="${GITHUB_REF:-${GITHUB_REF_NAME:-GIT_REF_UNAVAILABLE}}"
+
+          if [[ "${IS_RELEASE}" == "true" ]]; then
+            if [[ ! "${source_sha}" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "error: release documents require a full 40-character source commit SHA" >&2
+              exit 1
+            fi
+            if [[ ! "${GITHUB_REF}" =~ ^refs/tags/v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+              echo "error: release documents require a semantic-version tag ref" >&2
+              exit 1
+            fi
+
+            release_version="${BASH_REMATCH[1]}"
+            if [[ "${release_version}" != "${document_version}" ]]; then
+              echo "error: release tag ${release_version} does not match document version ${document_version}" >&2
+              exit 1
+            fi
+          elif [[ ! "${source_sha}" =~ ^[0-9a-f]{40}$ ]]; then
+            source_sha="GIT_HASH_UNAVAILABLE"
+          fi
+
+          document_version_json="$(jq -Rn --arg value "${document_version}" '$value')"
+          source_sha_json="$(jq -Rn --arg value "${source_sha}" '$value')"
+          source_ref_json="$(jq -Rn --arg value "${source_ref}" '$value')"
 
           cat > document-control.sbdl <<SBDL
           #!sbdl
           doc_control is aspect {
             description is "Document control metadata"
-            custom:version is "$(jq -r '.["."]' .release-please-manifest.json)"
+            custom:version is ${document_version_json}
             custom:generated_at is "[@DATE]"
-            custom:git_sha is "[@GIT_COMMIT_HASH]"
-            custom:git_ref is "${GITHUB_REF_NAME}"
+            custom:git_sha is ${source_sha_json}
+            custom:git_ref is ${source_ref_json}
             custom:sbdl_compiler_version is "[@COMPILER_VERSION]"
             custom:sbdl_dsl_version is "[@DSL_VERSION]"
             custom:is_release is "${IS_RELEASE}"

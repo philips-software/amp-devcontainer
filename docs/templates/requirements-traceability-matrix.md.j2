@@ -26,11 +26,11 @@ footer-right: "\\thepage \\hspace{1pt} of \\pageref*{lastpage}"
 
 ## Purpose
 
-This document provides a requirements traceability matrix (RTM) for amp-devcontainer. It maps each requirement to its declared verification tests and their source locations. A trace link does not establish that a test was executed or passed.
+This document provides a requirements traceability matrix (RTM) for amp-devcontainer. It maps each requirement to its declared verification activities. Stable verification IDs are the primary trace keys; source locations are generated navigation aids. A trace link does not establish that an activity was executed or passed.
 
 ## Abstract
 
-amp-devcontainer is a set of [devcontainers](https://containers.dev/) tailored towards modern, embedded, software development. This traceability matrix traces requirements from the *Software Requirements Specification (SRS)* to their corresponding verification tests as enumerated in the *Software Test Plan (STP)*.
+amp-devcontainer is a set of [devcontainers](https://containers.dev/) tailored towards modern, embedded, software development. This traceability matrix traces requirements from the *Software Requirements Specification (SRS)* to their corresponding verification activities as enumerated in the *Software Verification Plan (SVP)*.
 
 ## Document Control
 
@@ -41,37 +41,42 @@ The authoritative source of change history is the [Git log](https://github.com/p
 
 # Traceability Matrix
 
-Requirements and tests are identified by their stable IDs. Full requirement descriptions are listed in the *Software Requirements Specification (SRS)*. Full test descriptions are listed under the corresponding requirement in the *Software Verification Plan (SVP)*.
+Requirements and verification activities are identified by their stable IDs. Full requirement descriptions are listed in the *Software Requirements Specification (SRS)*. Verification methods and activity definitions are listed under the corresponding requirement in the *Software Verification Plan (SVP)*.
 
 {%- for id, item in sbdl.items() %}
 {%- if item.type == 'aspect' and 'custom:title' in item %}
 
 ## {{ utils.reencode(utils.strip_gherkin_prefix(item['custom:title'])) }}
 
-| Requirement ID | Test ID | Source | Traceability |
-|-------------|------|--------|--------------|
+| Requirement ID | Level | Verification ID | Method | Source | Traceability |
+|---|---|---|---|---|---|{{ '\n' -}}
 
 {%- if 'requirement' in item %}
 {%- for req_ref in item.requirement %}
 
-{%- set ns_tests = namespace(test_list=[]) -%}
+{%- set ns_activities = namespace(activity_list=[]) -%}
 
-{%- for test_id, test_elem in sbdl.items() -%}
-{%- if test_elem.type == 'test' -%}
-{%- if 'requirement' in test_elem -%}
-{%- for test_req_ref in test_elem.requirement if test_req_ref.identifier == req_ref.identifier -%}
-{%- set _ = ns_tests.test_list.append(test_id) -%}
+{%- for activity_id, activity in sbdl.items() -%}
+{%- if activity.type in ['test', 'verification_activity'] and 'requirement' in activity -%}
+{%- for activity_req_ref in activity.requirement if activity_req_ref.identifier == req_ref.identifier -%}
+{%- set _ = ns_activities.activity_list.append(activity_id) -%}
 {%- endfor -%}
-{%- endif -%}
 {%- endif -%}
 {%- endfor -%}
 
-{%- if ns_tests.test_list -%}
-{%- for test_id in ns_tests.test_list %}
-| {{ req_ref.identifier }} | {{ test_id }} | {% if sbdl[test_id].reference is defined and sbdl[test_id].reference %}`{{ sbdl[test_id].reference }}`{% else %}Unavailable{% endif %} | Traced |
+{%- set req = sbdl[req_ref.identifier] -%}
+{%- set disposition = req['custom:verification-disposition'] if 'custom:verification-disposition' in req else '' -%}
+{%- set rationale = req['custom:verification-disposition-rationale'] if 'custom:verification-disposition-rationale' in req else '' -%}
+{%- set status = disposition | traceability_disposition(rationale, ns_activities.activity_list|length > 0) -%}
+
+{%- if ns_activities.activity_list -%}
+{%- for activity_id in ns_activities.activity_list -%}
+{%- set activity = sbdl[activity_id] -%}
+{%- set method = activity['custom:verification-method'] if 'custom:verification-method' in activity else 'Test' -%}
+| {{ req_ref.identifier }} | {{ req.description | normative_level }} | {{ activity_id }} | {{ method | verification_method }} | {% if activity.reference is defined and activity.reference %}`{{ activity.reference }}`{% else %}Unavailable{% endif %} | {{ status }} |{{ '\n' }}
 {%- endfor -%}
 {%- else %}
-| {{ req_ref.identifier }} | — | — | **Untraced** |
+| {{ req_ref.identifier }} | {{ req.description | normative_level }} | — | — | — | **{{ status }}**{% if status != 'Untraced' %}: {{ rationale }}{% endif %} |{{ '\n' }}
 {%- endif -%}
 
 {%- endfor %}
@@ -79,37 +84,52 @@ Requirements and tests are identified by their stable IDs. Full requirement desc
 {%- endif %}
 {%- endfor %}
 
-# Declared Traceability Summary
+# Declared Verification Traceability Summary
 
-{%- set ns_summary = namespace(total_reqs=0, covered_reqs=0, total_tests=0) -%}
+{%- set ns_summary = namespace(total_reqs=0, traced_reqs=0, untraced_reqs=0, excluded_reqs=0, unresolved_reqs=0, total_activities=0, total_tests=0) -%}
 
 {%- for elem_id, elem in sbdl.items() -%}
 {%- if elem.type == 'requirement' -%}
 {%- set ns_summary.total_reqs = ns_summary.total_reqs + 1 -%}
 
-{%- set ns_covered = namespace(is_covered=false) -%}
-{%- for test_id, test_elem in sbdl.items() -%}
-{%- if test_elem.type == 'test' and 'requirement' in test_elem -%}
-{%- for req_ref in test_elem.requirement if req_ref.identifier == elem_id -%}
-{%- set ns_covered.is_covered = true -%}
+{%- set ns_activities = namespace(has_activity=false) -%}
+{%- for activity_id, activity in sbdl.items() -%}
+{%- if activity.type in ['test', 'verification_activity'] and 'requirement' in activity -%}
+{%- for req_ref in activity.requirement if req_ref.identifier == elem_id -%}
+{%- set ns_activities.has_activity = true -%}
 {%- endfor -%}
 {%- endif -%}
 {%- endfor -%}
 
-{%- if ns_covered.is_covered -%}
-{%- set ns_summary.covered_reqs = ns_summary.covered_reqs + 1 -%}
+{%- set disposition = elem['custom:verification-disposition'] if 'custom:verification-disposition' in elem else '' -%}
+{%- set rationale = elem['custom:verification-disposition-rationale'] if 'custom:verification-disposition-rationale' in elem else '' -%}
+{%- set status = disposition | traceability_disposition(rationale, ns_activities.has_activity) -%}
+{%- if status == 'Traced' -%}
+{%- set ns_summary.traced_reqs = ns_summary.traced_reqs + 1 -%}
+{%- elif status == 'Untraced' -%}
+{%- set ns_summary.untraced_reqs = ns_summary.untraced_reqs + 1 -%}
+{%- elif status == 'Unresolved' -%}
+{%- set ns_summary.unresolved_reqs = ns_summary.unresolved_reqs + 1 -%}
+{%- else -%}
+{%- set ns_summary.excluded_reqs = ns_summary.excluded_reqs + 1 -%}
 {%- endif -%}
 
 {%- endif -%}
 
 {%- if elem.type == 'test' -%}
+{%- set ns_summary.total_activities = ns_summary.total_activities + 1 -%}
 {%- set ns_summary.total_tests = ns_summary.total_tests + 1 -%}
+{%- elif elem.type == 'verification_activity' -%}
+{%- set ns_summary.total_activities = ns_summary.total_activities + 1 -%}
 {%- endif -%}
 {%- endfor %}
 
 | Metric | Value |
 |---|---|
 | Total requirements | {{ ns_summary.total_reqs }} |
-| Requirements with tests | {{ ns_summary.covered_reqs }} |
-| Requirements without tests | {{ ns_summary.total_reqs - ns_summary.covered_reqs }} |
+| Requirements with declared activities | {{ ns_summary.traced_reqs }} |
+| Untraced requirements | {{ ns_summary.untraced_reqs }} |
+| Not claimed / not applicable | {{ ns_summary.excluded_reqs }} |
+| Unresolved applicability | {{ ns_summary.unresolved_reqs }} |
+| Total verification activities | {{ ns_summary.total_activities }} |
 | Total tests | {{ ns_summary.total_tests }} |

@@ -142,7 +142,7 @@ process_file() {
     echo "::endgroup::"
 
     if [[ -n "$FILE_UPDATE_DETAILS_MARKDOWN" ]]; then
-        UPDATE_DETAILS_MARKDOWN="${UPDATE_DETAILS_MARKDOWN}$(printf "### 🍨 %s — %s\n\n%s\n" "$FLAVOR" "$(basename "$file")" "$FILE_UPDATE_DETAILS_MARKDOWN")"
+        UPDATE_DETAILS_MARKDOWN="${UPDATE_DETAILS_MARKDOWN}$(printf "### 🍨 %s — %s\n\n%s\n\n" "$FLAVOR" "$(basename "$file")" "$FILE_UPDATE_DETAILS_MARKDOWN")"
     fi
 }
 

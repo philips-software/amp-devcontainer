@@ -167,3 +167,16 @@ jobs:
       - uses: rdlf0/comment-released-prs-action@249f57bed533baa7f883fe9d9a834424f153c3cb # v3.2.0
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+  verification-record:
+    name: 📋 Verification Record
+    if: always()
+    needs: [build-push-test, apply-release-notes-template, update-release-notes, publish-devcontainer-templates, generate-documents, upload-documents, comment-released-prs]
+    uses: $/.github/workflows/wc-verification-record.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      expected-container-records: ${{ startsWith(github.ref_name, 'actions/') && '[]' || '["base","cpp","docs","embedded-cpp","embedded-rust","rust"]' }}
+      job-results-json: >-
+        {"build-push-test":"${{ needs.build-push-test.result }}","apply-release-notes-template":"${{ needs.apply-release-notes-template.result }}","update-release-notes":"${{ needs.update-release-notes.result }}","publish-devcontainer-templates":"${{ needs.publish-devcontainer-templates.result }}","generate-documents":"${{ needs.generate-documents.result }}","upload-documents":"${{ needs.upload-documents.result }}","comment-released-prs":"${{ needs.comment-released-prs.result }}"}

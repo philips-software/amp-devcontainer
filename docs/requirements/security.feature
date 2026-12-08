@@ -26,6 +26,12 @@ Feature: Security
          look like for a given container image and then compare each container image's actual
          provenance to those expectations. Doing so prevents several classes of [supply chain
          threats](https://slsa.dev/spec/v1.0/threats)."
+        custom:verification-type is "CI Verification Gate"
+        custom:verification-rationale is
+        "The release workflow verifies the signed provenance attestation for the exact image digest
+         and checks that its source revision and builder identity match the workflow run. This gate
+         verifies the published provenance binding; it does not by itself claim every SLSA Build L3
+         criterion has been independently assessed."
       }
     # @sbdl-end
 
@@ -43,7 +49,8 @@ Feature: Security
         custom:verification-type is "CI Verification Gate"
         custom:verification-rationale is
         "Cryptographic signing of released container images is verified through successful
-         verification of the signature using the public identity of the publisher.
+         verification of the image signature using the public identity of the publisher. This is
+         separate from verifying the signed provenance attestation.
 
          Successful verification of the signature provides objective
          evidence that the container image has not been tampered with and that it indeed originates

@@ -67,3 +67,16 @@ jobs:
     uses: $/.github/workflows/wc-document-generation.yml
     permissions:
       contents: read
+
+  verification-record:
+    name: 📋 Verification Record
+    if: always()
+    needs: [build-push-test, dependency-review, publish-test-results, generate-documents]
+    uses: $/.github/workflows/wc-verification-record.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      expected-container-records: '["base","cpp","docs","embedded-cpp","embedded-rust","rust"]'
+      job-results-json: >-
+        {"build-push-test":"${{ needs.build-push-test.result }}","dependency-review":"${{ needs.dependency-review.result }}","publish-test-results":"${{ needs.publish-test-results.result }}","generate-documents":"${{ needs.generate-documents.result }}"}

@@ -51,6 +51,14 @@ on:
         value: ${{ jobs.sanitize-image-name.outputs.fully-qualified-image-name }}
       image-basename:
         value: ${{ jobs.sanitize-image-name.outputs.image-basename }}
+      image-size-analysis-result:
+        value: ${{ jobs.merge-image.outputs.image-size-analysis-result }}
+      manifest-architectures-result:
+        value: ${{ jobs.merge-image.outputs.manifest-architectures-result }}
+      provenance-verification-result:
+        value: ${{ jobs.merge-image.outputs.provenance-verification-result }}
+      signature-verification-result:
+        value: ${{ jobs.merge-image.outputs.signature-verification-result }}
       version:
         value: ${{ jobs.merge-image.outputs.version }}
     secrets:
@@ -106,7 +114,7 @@ jobs:
       # Merge the base image's devcontainer.metadata array with this flavor's
       # entry so that flavors inherit base metadata without duplicating it.
       - name: Generate image label for devcontainer.metadata
-        uses: philips-software/amp-devcontainer/.github/actions/merge-devcontainer-metadata@370c48c32a438aafb841c2b1f9f442f21919c2a9 # actions-v1.1.0
+        uses: philips-software/amp-devcontainer/.github/actions/merge-devcontainer-metadata@393bcb3879a2a8f9b7726d560647e2e6106833bd # actions/v2.1.0
         id: devcontainer-metadata
         with:
           base-image: ${{ inputs.base-image }}
@@ -195,6 +203,10 @@ jobs:
       pull-requests: write # is needed by marocchino/sticky-pull-request-comment to post comments
     outputs:
       digest: ${{ steps.extract-digest.outputs.digest }}
+      image-size-analysis-result: ${{ steps.container-size-diff.outcome }}
+      manifest-architectures-result: ${{ steps.verify-published-image-architectures.outcome }}
+      provenance-verification-result: ${{ steps.verify-build-provenance.outcome }}
+      signature-verification-result: ${{ steps.verify-image-signature.outcome }}
       version: ${{ steps.metadata.outputs.version }}
     steps:
       - uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # v2.22.2
@@ -265,7 +277,22 @@ jobs:
           METADATA_JSON: ${{ steps.metadata.outputs.json }}
         shell: bash
         working-directory: ${{ runner.temp }}/digests
-      - uses: philips-software/amp-devcontainer/.github/actions/extract-manifest-digest@eccf76dc2da974d3e49531784bf4df2d0e8bbbaa # actions/v1.2.0
+      # @sbdl test-compat-0003 is test { custom:title is "Verify AMD64 and ARM64 image manifests"; requirement is req-compat-0002; custom:verification-method is "CI Verification Gate" }
+      - name: Verify published image architectures
+        id: verify-published-image-architectures
+        run: |
+          set -Eeuo pipefail
+
+          manifest="$(docker buildx imagetools inspect --raw "${IMAGE}:${VERSION}")"
+          jq -e '
+            [.manifests[]?.platform.architecture // empty] as $architectures
+            | ($architectures | index("amd64")) != null
+              and ($architectures | index("arm64")) != null
+          ' <<< "${manifest}" > /dev/null
+        env:
+          IMAGE: ${{ needs.sanitize-image-name.outputs.fully-qualified-image-name }}
+          VERSION: ${{ steps.metadata.outputs.version }}
+      - uses: philips-software/amp-devcontainer/.github/actions/extract-manifest-digest@393bcb3879a2a8f9b7726d560647e2e6106833bd # actions/v2.1.0
         id: extract-digest
         with:
           container: ${{ needs.sanitize-image-name.outputs.fully-qualified-image-name }}:${{ steps.metadata.outputs.version }}
@@ -284,7 +311,8 @@ jobs:
           name: container-diff-${{ needs.sanitize-image-name.outputs.image-basename }}
           path: container-diff.json
           retention-days: 10
-      - uses: philips-software/amp-devcontainer/.github/actions/container-size-diff@eccf76dc2da974d3e49531784bf4df2d0e8bbbaa # actions/v1.2.0
+      - uses: philips-software/amp-devcontainer/.github/actions/container-size-diff@393bcb3879a2a8f9b7726d560647e2e6106833bd # actions/v2.1.0
+        # @sbdl ana-maint-0005 is verification_activity { custom:title is "Analyze per-platform image size"; requirement is req-maint-0005; custom:verification-method is "Analysis"; custom:acceptance-criteria is "Generate a CI report with baseline size, current size, and change for every platform present in both images; missing image or platform data fails the analysis." }
         id: container-size-diff
         with:
           from-container: ${{ needs.sanitize-image-name.outputs.fully-qualified-image-name }}:edge
@@ -310,7 +338,7 @@ jobs:
       - name: Generate tool inventory
         if: ${{ inputs.tool-inventory-file != '' }}
         id: generate-tool-inventory
-        uses: philips-software/amp-devcontainer/.github/actions/generate-tool-inventory@370c48c32a438aafb841c2b1f9f442f21919c2a9 # actions-v1.1.0
+        uses: philips-software/amp-devcontainer/.github/actions/generate-tool-inventory@393bcb3879a2a8f9b7726d560647e2e6106833bd # actions/v2.1.0
         with:
           sbom: ${{ runner.temp }}/sbom.spdx.json
           allowlist: ${{ inputs.tool-inventory-file }}
@@ -328,11 +356,39 @@ jobs:
           subject-digest: ${{ steps.extract-digest.outputs.digest }}
           show-summary: false
           push-to-registry: true
-      # @sbdl test-sec-0001 is test { custom:title is "Verify attestation"; requirement is req-sec-0002 }
-      - name: Verify attestation
-        run: gh attestation verify --repo "${GH_REPO}" --signer-workflow philips-software/amp-devcontainer/.github/workflows/wc-build-push.yml "oci://${FULLY_QUALIFIED_IMAGE_NAME}@${DIGEST}"
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Sign image digest
+        run: cosign sign --yes "${IMAGE}@${DIGEST}"
+        env:
+          DIGEST: ${{ steps.extract-digest.outputs.digest }}
+          IMAGE: ${{ needs.sanitize-image-name.outputs.fully-qualified-image-name }}
+      # @sbdl test-sec-0001 is test { custom:title is "Verify image signature"; requirement is req-sec-0002; custom:verification-method is "CI Verification Gate" }
+      - name: Verify image signature
+        id: verify-image-signature
+        run: |
+          set -Eeuo pipefail
+
+          cosign verify \
+            --certificate-identity-regexp '^https://github\.com/philips-software/amp-devcontainer/\.github/workflows/(build-push-test|continuous-integration|release-build|wc-build-push)\.yml@refs/(heads|tags|pull)/.*$' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "${IMAGE}@${DIGEST}" > /dev/null
+        env:
+          DIGEST: ${{ steps.extract-digest.outputs.digest }}
+          IMAGE: ${{ needs.sanitize-image-name.outputs.fully-qualified-image-name }}
+      # @sbdl test-sec-0002 is test { custom:title is "Verify signed build provenance"; requirement is req-sec-0001; custom:verification-method is "CI Verification Gate" }
+      - name: Verify signed build provenance
+        id: verify-build-provenance
+        run: |
+          gh attestation verify \
+            --repo "${GH_REPO}" \
+            --signer-workflow philips-software/amp-devcontainer/.github/workflows/wc-build-push.yml \
+            --source-digest "${GITHUB_SHA}" \
+            --source-ref "${GITHUB_REF}" \
+            "oci://${FULLY_QUALIFIED_IMAGE_NAME}@${DIGEST}"
         env:
           DIGEST: ${{ steps.extract-digest.outputs.digest }}
           FULLY_QUALIFIED_IMAGE_NAME: ${{ needs.sanitize-image-name.outputs.fully-qualified-image-name }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_SHA: ${{ github.sha }}
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}

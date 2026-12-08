@@ -47,6 +47,11 @@ Feature: Compatibility
            architecture to Apple Silicon using the AArch64 architecture\n
          - Unlocking the power efficiency of the AArch64 architecture, potentially reducing energy
            consumption and cost for metered ci-systems"
+        custom:verification-type is "CI Verification Gate"
+        custom:verification-rationale is
+        "The build workflow verifies that each published image manifest contains both AMD64 and
+         ARM64 images. Docker and Podman integration suites execute the resulting image on native
+         runners for both architectures."
       }
     # @sbdl-end
 
@@ -71,8 +76,8 @@ Feature: Compatibility
       req-compat-0004 is requirement {
         custom:title is "[@-LINE]"
         description is
-        "amp-devcontainer *SHOULD* support seamless integration with
-         [GitHub Actions](https://github.com/features/actions) without additional configuration."
+        "amp-devcontainer *SHOULD* provide reusable build, test, and publish workflows through
+         [GitHub Actions](https://github.com/features/actions) workflow_call interfaces."
         remark is
         "Seamless integration with GitHub Actions allows users to easily incorporate amp-devcontainer
          into their ci/cd workflows. This integration helps automate the build, test, and deployment

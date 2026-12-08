@@ -16,7 +16,8 @@ Feature: Maintainability
       req-maint-0001 is requirement {
         custom:title is "[@-LINE]"
         description is
-        "amp-devcontainer *SHOULD* contain up-to-date tools and dependencies."
+        "amp-devcontainer *SHOULD* provide an automated mechanism for detecting available updates to
+         maintained tools and dependencies."
         remark is
         "Keeping tools and dependencies up-to-date helps ensure that the development environment
         remains secure, stable, and compatible with the latest technologies. It also helps prevent
@@ -80,13 +81,11 @@ Feature: Maintainability
       req-maint-0005 is requirement {
         custom:title is "[@-LINE]"
         description is
-        "amp-devcontainer *SHOULD* aim to keep its container image size as small as possible without
-         compromising functionality."
+        "amp-devcontainer *SHOULD* produce a CI report comparing each built container image's size
+         with its configured baseline, including per-platform size changes."
         remark is
-        "Keeping the container image size small helps improve performance, reduce resource
-        consumption, and minimize the time required to download and deploy the development
-        environment. A smaller image size can also help reduce storage costs and improve scalability,
-        particularly in cloud-based environments. By optimizing the container image size,
-        amp-devcontainer can provide a more efficient and user-friendly experience for developers."
+        "Monitoring image size changes helps identify growth and informs engineering trade-offs
+         involving download time, storage, and functionality. The report provides comparative
+         information; it does not impose an unstated image-size threshold."
       }
     # @sbdl-end
