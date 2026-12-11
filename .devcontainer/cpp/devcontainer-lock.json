@@ -10,10 +10,10 @@
       "resolved": "ghcr.io/devcontainers/features/copilot-cli@sha256:1e452b4a7a792590a580b0faf067dceb1d2f98c0dd3b71917f812c03c95262b0",
       "integrity": "sha256:1e452b4a7a792590a580b0faf067dceb1d2f98c0dd3b71917f812c03c95262b0"
     },
-    "ghcr.io/devcontainers/features/desktop-lite:1.2.10": {
-      "version": "1.2.10",
-      "resolved": "ghcr.io/devcontainers/features/desktop-lite@sha256:3cfd1ed97b027614f3a56d53183d20ebf29e9c36ac58a3d669edf39890e3aec3",
-      "integrity": "sha256:3cfd1ed97b027614f3a56d53183d20ebf29e9c36ac58a3d669edf39890e3aec3"
+    "ghcr.io/devcontainers/features/desktop-lite:1.2.11": {
+      "version": "1.2.11",
+      "resolved": "ghcr.io/devcontainers/features/desktop-lite@sha256:496de55654945872c8e252636505da52496325c74b30a5c9dedeac60f50f38ca",
+      "integrity": "sha256:496de55654945872c8e252636505da52496325c74b30a5c9dedeac60f50f38ca"
     },
     "ghcr.io/devcontainers/features/github-cli:1.1.3": {
       "version": "1.1.3",
