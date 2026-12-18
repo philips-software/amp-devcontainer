@@ -185,10 +185,16 @@ SOURCE
 
 
     # Install Windows (x86_64) LLVM/Clang runtime libraries to support fuzzing and sanitizers
+    # The runtime must have the same major version as Clang, its resource directory is keyed by major version.
+    # A patch release difference is allowed because the x86_64 Windows release asset is often published
+    # later than the apt.llvm.org packages.
     CLANG_INSTALLED_VERSION=$(clang --version | grep -oP 'clang version \K[0-9]+\.[0-9]+\.[0-9]+')
-    if [ "${CLANG_INSTALLED_VERSION}" != "${LLVM_VERSION}" ]; then
-      echo "Clang ${CLANG_INSTALLED_VERSION} does not match LLVM_VERSION ${LLVM_VERSION}; update the Windows LLVM runtime" >&2
+    if [ "${CLANG_INSTALLED_VERSION%%.*}" != "${LLVM_VERSION%%.*}" ]; then
+      echo "Clang ${CLANG_INSTALLED_VERSION} does not match the major version of LLVM_VERSION ${LLVM_VERSION}; update the Windows LLVM runtime" >&2
       exit 1
+    fi
+    if [ "${CLANG_INSTALLED_VERSION}" != "${LLVM_VERSION}" ]; then
+      echo "warning: Clang ${CLANG_INSTALLED_VERSION} differs from LLVM_VERSION ${LLVM_VERSION}; update the Windows LLVM runtime when it is released" >&2
     fi
     install -m 0644 -D -t "$(clang --print-resource-dir)/lib/windows" /src/clang_rt.*
 

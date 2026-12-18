@@ -5,6 +5,18 @@ All notable changes to the re-usable actions and workflows of this project are d
 The containers have their own [changelog](../CHANGELOG.md).
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.3.4](https://github.com/philips-software/amp-devcontainer/compare/actions/v2.3.3...actions/v2.3.4) (2026-12-04)
+
+
+### Bug Fixes
+
+* Run diffoci on arm64 runners ([#1594](https://github.com/philips-software/amp-devcontainer/issues/1594)) ([52aa03d](https://github.com/philips-software/amp-devcontainer/commit/52aa03d31ed878565948be77eca960a5cb17e254))
+
+
+### Chores
+
+* **deps:** Update base and LLVM apt packages ([#1590](https://github.com/philips-software/amp-devcontainer/issues/1590)) ([16d1220](https://github.com/philips-software/amp-devcontainer/commit/16d122070b10f11b79b6ccf76eaca9d7cd4aeaea))
+
 ## [2.3.3](https://github.com/philips-software/amp-devcontainer/compare/actions/v2.3.2...actions/v2.3.3) (2026-11-14)
 
 
