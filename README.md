@@ -152,6 +152,8 @@ The base image renames Ubuntu's UID/GID `1000:1000` account to `code` and select
 
 This chapter describes how to use amp-devcontainer for two common use-cases, and details how to verify the signature of the container images.
 
+The [user manual](./docs/user-manual/README.md) describes how to set up and use the features of the containers, such as code coverage.
+
 > [!IMPORTANT]
 > While the following examples use the `latest` tag, it is recommended to pin to a specific version using vX.Y.Z. Or better yet, a specific SHA.
 > See the 🔖 Packages section on the [releases](https://github.com/philips-software/amp-devcontainer/releases) page for the unambiguous identifier corresponding to a specific release.
