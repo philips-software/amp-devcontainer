@@ -4,6 +4,31 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/) and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [9.2.1](https://github.com/philips-software/amp-devcontainer/compare/v9.2.0...v9.2.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* Repin expired apt packages to restore green ci ([#1615](https://github.com/philips-software/amp-devcontainer/issues/1615)) ([f24066f](https://github.com/philips-software/amp-devcontainer/commit/f24066f97fade357609543ef7453554c9e920c0c))
+
+
+### Chores
+
+* **deps, base:** Update gh ([#1593](https://github.com/philips-software/amp-devcontainer/issues/1593)) ([55bf9bb](https://github.com/philips-software/amp-devcontainer/commit/55bf9bb6c32a96f7f0c60aa8ed043fff104d8291))
+* **deps:** Bump certifi from 2026.10.23 to 2026.11.20 in /.devcontainer ([#1595](https://github.com/philips-software/amp-devcontainer/issues/1595)) ([d615a7d](https://github.com/philips-software/amp-devcontainer/commit/d615a7d2e10d516b0c469dd374e1ac81257fea26))
+* **deps:** Bump cmake from 4.4.4 to 4.4.5 in /.devcontainer ([#1588](https://github.com/philips-software/amp-devcontainer/issues/1588)) ([368c709](https://github.com/philips-software/amp-devcontainer/commit/368c7092cbb6f299d0b983a4c2d742ffa1513a0e))
+* **deps:** Bump cmake from 4.4.5 to 4.5.1 in /.devcontainer ([#1607](https://github.com/philips-software/amp-devcontainer/issues/1607)) ([a1f9217](https://github.com/philips-software/amp-devcontainer/commit/a1f92178d52f3e0c4ba726dfdeeeb7e8f27e2251))
+* **deps:** Bump conan from 2.34.0 to 2.35.0 in /.devcontainer ([#1605](https://github.com/philips-software/amp-devcontainer/issues/1605)) ([2bf3a56](https://github.com/philips-software/amp-devcontainer/commit/2bf3a56c88827e8aa7d4de10efdd3c5090a190f2))
+* **deps:** Bump gcovr from 8.8 to 8.9 in /.devcontainer ([#1602](https://github.com/philips-software/amp-devcontainer/issues/1602)) ([300f150](https://github.com/philips-software/amp-devcontainer/commit/300f1506ff0a1d7eae36529cfc9d5fe02887e3df))
+* **deps:** Bump ghcr.io/devcontainers/features/desktop-lite ([717eab7](https://github.com/philips-software/amp-devcontainer/commit/717eab713fed99ff472eaa47cc6cb082abff561d))
+* **deps:** Bump ghcr.io/devcontainers/features/desktop-lite from 1.2.10 to 1.2.11 ([#1603](https://github.com/philips-software/amp-devcontainer/issues/1603)) ([717eab7](https://github.com/philips-software/amp-devcontainer/commit/717eab713fed99ff472eaa47cc6cb082abff561d))
+* **deps:** Bump sbdl from 2.0.1 to 2.1.8 in /.devcontainer ([#1582](https://github.com/philips-software/amp-devcontainer/issues/1582)) ([275c16f](https://github.com/philips-software/amp-devcontainer/commit/275c16f55505bb0b209ba9ce4c7c49ceb5f9cb29))
+* **deps:** Bump sbdl from 2.1.8 to 2.2.2 in /.devcontainer ([#1606](https://github.com/philips-software/amp-devcontainer/issues/1606)) ([12744b4](https://github.com/philips-software/amp-devcontainer/commit/12744b43df0f7bacd1af1d8f471ba5e4faa2c224))
+* **deps:** Bump ubuntu from `d66b366` to `a8417de` in /.devcontainer/base ([#1601](https://github.com/philips-software/amp-devcontainer/issues/1601)) ([3fbc261](https://github.com/philips-software/amp-devcontainer/commit/3fbc261fbd13ae6a879661abe4be9039cd1533d0))
+* **deps:** Bump ubuntu in /.devcontainer/base ([3fbc261](https://github.com/philips-software/amp-devcontainer/commit/3fbc261fbd13ae6a879661abe4be9039cd1533d0))
+* **deps:** Update base and LLVM apt packages ([#1590](https://github.com/philips-software/amp-devcontainer/issues/1590)) ([16d1220](https://github.com/philips-software/amp-devcontainer/commit/16d122070b10f11b79b6ccf76eaca9d7cd4aeaea))
+* **main:** Release actions 2.3.4 ([#1592](https://github.com/philips-software/amp-devcontainer/issues/1592)) ([68c8dca](https://github.com/philips-software/amp-devcontainer/commit/68c8dcaef0af8e64290623535b91b749785e1c60))
+
 ## [9.2.0](https://github.com/philips-software/amp-devcontainer/compare/v9.1.0...v9.2.0) (2026-11-19)
 
 
