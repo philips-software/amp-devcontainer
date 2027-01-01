@@ -211,9 +211,9 @@ colorlog==6.12.0 \
     --hash=sha256:2a7924c1dadf18b22a0eb8b06d1c7b01d5341707ec1641eb6fcc4fde0c3e8e5f \
     --hash=sha256:30d392604e9110045a2c2aeefc27d7a017abbab63f3a8aee594eac0801df784e
     # via gcovr
-conan==2.35.0 \
-    --hash=sha256:65a366eeff45ca6e035da6deb70e9375e024706fffbfdfa4bbd5a7bb546a2b50 \
-    --hash=sha256:eb983548c58f384ee7c147dcc6b30bc8605c6e522cbc973f23d600568ff6e5be
+conan==2.36.0 \
+    --hash=sha256:1edf6405e6e9ec8ae4e8c9433d9a8ec71eec73c381144c58997062c45db4eee0 \
+    --hash=sha256:cd3de7576dd74f5e3a9565e6716622bb1c32498c7067b89757b11ba2c4052323
     # via -r cpp/requirements.in
 distro==1.9.0 \
     --hash=sha256:2fa77c6fd8940f116ee1d6b94a2f90b13b5ea8d019b98bc8bafdcabcdd9bdbed \
